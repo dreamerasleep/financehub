@@ -174,18 +174,19 @@ CREATE INDEX idx_receipt_job_items_job_id ON receipt_job_items(job_id);
 ### GET `/receipts/{jobId}` — job + items(不回 image_bytes)
 
 ### PATCH `/receipts/{jobId}/items/{itemId}` — 編輯 draft
-- Body(七欄全 optional):`amount`(string)、`date`(ISO)、`merchant`(string)、`accountId`(long)、`categoryId`(long)、`note`(string)、`status`(僅允許 `OK`,代表 ERROR → OK 手動翻譯)
+- Body(七欄全 optional):`amount`(string)、`date`(ISO)、`merchant`(string)、`accountId`(long)、`categoryId`(long)、`note`(string)、`status`(僅允許值 `"OK"`,代表「我已補完此 ERROR 列所有欄位,手動標為可匯入」;從 `OK` 不可降回 `ERROR`,要捨棄就用 `/cancel`)
+- 任何欄位 PATCH 後若該 item 為 ERROR 且使用者沒帶 `status=OK`,維持 ERROR;若帶了 `status=OK` 但 `amount/date/account` 任一缺,回 `409 incomplete_item`
 - **不**重跑 Claude
 - Response 200:更新後 item + 更新後 job counters
 
 ### POST `/receipts/{jobId}/commit`
 - Body: `{"itemIds":[11,13]}`,省略 = 所有 OK 且 `user_account_id` 已選的 item
-- 對每個選中 item:
-  - 必填檢查:`parsed_amount` 或 `user_*` 提供 amount、date、accountId
-  - `TransactionService.create(EXPENSE, accountId, categoryId, amount, date, note = user_note ?? merchant)`
-  - item.status → COMMITTED、committed_txn_id 寫入
-- 全部成功:job.status → COMMITTED、committedAt 設、`image_bytes = NULL`
-- 任一失敗:整批 rollback,job 維持 PENDING
+- 流程(整段包 `@Transactional`):
+  1. **Validate phase** — 先掃所有選中 item:任一 status=ERROR → 整批拒 `409 error_item_selected`;任一缺 amount/date/accountId → 整批拒 `409 incomplete_item`(列出哪幾張、缺什麼)
+  2. **Write phase** — 全部通過後再進迴圈:`TransactionService.create(EXPENSE, accountId, categoryId, amount, date, note = user_note ?? merchant)`,item.status → COMMITTED、committed_txn_id 寫入
+  3. **Finalize** — job.status → COMMITTED、committedAt 設、所有 image_bytes = NULL
+- 任一步驟失敗 → `@Transactional` rollback,job 維持 PENDING、items 不變、bytea 不清
+- 空選單(itemIds 顯式給 `[]` 或省略後無任何 OK+account 完整的 item)→ `409 nothing_to_commit`(不算成功 no-op,提示使用者選或填)
 - Response 200: `{"jobId":7,"committedCount":2,"transactionIds":[201,202]}`
 
 ### POST `/receipts/{jobId}/cancel` → 204(job → CANCELLED、image NULL)
@@ -312,6 +313,7 @@ Examples:
 | PATCH | amount/date 格式錯 | 400 | `invalid_request` | 「金額或日期格式錯誤」 |
 | Commit | 缺 amount/date/accountId | 409 | `incomplete_item` | 「第 N 張缺欄位 X」(abort) |
 | Commit | 選中 ERROR item | 409 | `error_item_selected` | 「請先修正第 N 張」 |
+| Commit | 選單空(無可匯入 item) | 409 | `nothing_to_commit` | 「請選或補完至少一張」 |
 | Commit | TransactionService 失敗 | 500 | `commit_failed` | 「儲存失敗」(rollback) |
 | GET | job EXPIRED | 410 | `job_expired` | 「預覽已過期」 |
 
@@ -361,11 +363,12 @@ Examples:
 - PATCH categoryId 非本人 → 400
 - PATCH 無欄位變更 → 200(no-op)
 
-**`ReceiptCommitIT`(~10 案)**
+**`ReceiptCommitIT`(~11 案)**
 - commit 全選 OK → transactions 寫 + 餘額同步 + image NULL + job COMMITTED
 - commit `itemIds=[11,12]` 子集 → 只那兩張 commit
 - commit 缺 accountId → 409 `incomplete_item` + 無 transaction 寫入(rollback)
 - commit ERROR item 在選單中 → 409 `error_item_selected`
+- commit `itemIds=[]` 或省略後無 commitable → 409 `nothing_to_commit`
 - commit 後再 commit → 409 `job_not_pending`
 - commit 後刪 transaction → committed_txn_id → NULL、item 仍 COMMITTED
 - 跨 user commit 別人 job → 404
@@ -386,7 +389,7 @@ Examples:
 - 未到期 → 不動
 - 已 COMMITTED → 不動
 
-**目標:** 既有 60 IT + 新增 ~39 IT = **~99 IT 全綠**。
+**目標:** 既有 60 IT + 新增 ~40 IT = **~100 IT 全綠**。
 
 ### Frontend(vitest + RTL)
 - `receipts/selection.ts` helper(commitable items 計算)~5 案
