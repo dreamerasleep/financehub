@@ -99,4 +99,46 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.PAYLOAD_TOO_LARGE)
                 .body(ApiError.of("file_too_large", ex.getMessage()));
     }
+
+    @ExceptionHandler(com.financehub.application.receipts.ReceiptJobNotPendingException.class)
+    public ResponseEntity<ApiError> handleReceiptJobNotPending(
+            com.financehub.application.receipts.ReceiptJobNotPendingException ex) {
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(ApiError.of("job_not_pending", ex.getMessage()));
+    }
+
+    @ExceptionHandler(com.financehub.application.receipts.ReceiptItemNotEditableException.class)
+    public ResponseEntity<ApiError> handleReceiptItemNotEditable(
+            com.financehub.application.receipts.ReceiptItemNotEditableException ex) {
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(ApiError.of("item_already_committed", ex.getMessage()));
+    }
+
+    @ExceptionHandler(com.financehub.application.receipts.IncompleteReceiptItemException.class)
+    public ResponseEntity<ApiError> handleIncompleteReceiptItem(
+            com.financehub.application.receipts.IncompleteReceiptItemException ex) {
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(ApiError.of("incomplete_item", ex.getMessage()));
+    }
+
+    @ExceptionHandler(com.financehub.application.receipts.ErrorItemSelectedException.class)
+    public ResponseEntity<ApiError> handleErrorItemSelected(
+            com.financehub.application.receipts.ErrorItemSelectedException ex) {
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(ApiError.of("error_item_selected", ex.getMessage()));
+    }
+
+    @ExceptionHandler(com.financehub.application.receipts.NothingToCommitException.class)
+    public ResponseEntity<ApiError> handleNothingToCommit(
+            com.financehub.application.receipts.NothingToCommitException ex) {
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(ApiError.of("nothing_to_commit", ex.getMessage()));
+    }
+
+    @ExceptionHandler(com.financehub.application.receipts.ReceiptJobExpiredException.class)
+    public ResponseEntity<ApiError> handleReceiptJobExpired(
+            com.financehub.application.receipts.ReceiptJobExpiredException ex) {
+        return ResponseEntity.status(HttpStatus.GONE)
+                .body(ApiError.of("job_expired", ex.getMessage()));
+    }
 }

@@ -21,4 +21,6 @@ public interface CategoryRepository extends JpaRepository<Category, Long> {
         WHERE c.id = :id AND (c.system = true OR c.userId = :userId)
     """)
     Optional<Category> findVisibleToUser(@Param("id") Long id, @Param("userId") Long userId);
+
+    Optional<Category> findBySystemTrueAndKindAndName(CategoryKind kind, String name);
 }
