@@ -10,7 +10,7 @@ spring:
   servlet:
     multipart:
       max-file-size: 5MB
-      max-request-size: 5MB
+      max-request-size: 15MB
   jpa:
     hibernate:
       ddl-auto: validate
@@ -52,6 +52,10 @@ financehub:
     max-rows: 10000
     job-ttl: PT24H
     expiry-cron: "0 0 * * * *"
+  receipts:
+    expiry-cron: "0 0 * * * *"
+    ocr: anthropic
+    max-files-per-job: 5
 
 logging:
   level:
