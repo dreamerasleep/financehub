@@ -78,4 +78,25 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.CONFLICT)
                 .body(ApiError.of("job_not_pending", ex.getMessage()));
     }
+
+    @ExceptionHandler(com.financehub.application.receipts.OcrUnavailableException.class)
+    public ResponseEntity<ApiError> handleOcrUnavailable(
+            com.financehub.application.receipts.OcrUnavailableException ex) {
+        return ResponseEntity.status(HttpStatus.BAD_GATEWAY)
+                .body(ApiError.of("ocr_unavailable", ex.getMessage()));
+    }
+
+    @ExceptionHandler(com.financehub.application.receipts.UnsupportedReceiptMediaTypeException.class)
+    public ResponseEntity<ApiError> handleUnsupportedReceiptMedia(
+            com.financehub.application.receipts.UnsupportedReceiptMediaTypeException ex) {
+        return ResponseEntity.status(HttpStatus.UNSUPPORTED_MEDIA_TYPE)
+                .body(ApiError.of("unsupported_media_type", ex.getMessage()));
+    }
+
+    @ExceptionHandler(com.financehub.application.receipts.ReceiptFileTooLargeException.class)
+    public ResponseEntity<ApiError> handleReceiptFileTooLarge(
+            com.financehub.application.receipts.ReceiptFileTooLargeException ex) {
+        return ResponseEntity.status(HttpStatus.PAYLOAD_TOO_LARGE)
+                .body(ApiError.of("file_too_large", ex.getMessage()));
+    }
 }
