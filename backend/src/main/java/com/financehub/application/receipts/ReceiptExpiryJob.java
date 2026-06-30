@@ -23,6 +23,7 @@ public class ReceiptExpiryJob {
     }
 
     @Scheduled(cron = "${financehub.receipts.expiry-cron}")
+    @Transactional
     public void markExpired() {
         expireOnce(OffsetDateTime.now());
     }

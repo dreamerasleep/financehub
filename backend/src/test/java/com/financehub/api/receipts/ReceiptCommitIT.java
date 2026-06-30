@@ -125,7 +125,8 @@ class ReceiptCommitIT {
             mvc.perform(patch("/api/v1/receipts/" + jobId + "/items/" + iid)
                     .header("Authorization", token)
                     .contentType(MediaType.APPLICATION_JSON)
-                    .content(String.format("{\"accountId\":%d}", acct)));
+                    .content(String.format("{\"accountId\":%d}", acct)))
+                    .andExpect(status().isOk());
         }
         mvc.perform(post("/api/v1/receipts/" + jobId + "/commit")
                         .header("Authorization", token)
