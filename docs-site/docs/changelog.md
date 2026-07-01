@@ -6,6 +6,25 @@
 
 ---
 
+## [Unreleased] — Sprint 4 收據 OCR
+
+### 新增
+
+- **收據 OCR**：上傳 1–5 張收據圖 → Claude Sonnet 4.6 vision 萃取金額/日期/商家 → 預覽編輯 → 確認後寫 EXPENSE
+- 預覽頁三欄式 UX：縮圖列 + 即時編輯表單 + sticky toolbar
+- `POST /receipts`、`GET /receipts`、`GET /receipts/{id}`、`PATCH /receipts/{id}/items/{itemId}`、`POST /commit`、`POST /cancel`
+- ERROR 列可手動補欄位後翻成 OK
+- 影像不長期保存：commit / cancel / expire 後 image_bytes 立即 NULL
+- 24 h 自動過期排程
+- 新增 FakeReceiptOcrClient 測試 profile，本地 / CI 不打 Claude API
+
+### 測試
+
+- 後端：`ReceiptJobServiceIT` 12 案 + `ReceiptPatchIT` 8 案 + `ReceiptCommitIT` 11 案 + `ReceiptExpiryJobIT` 3 案 + OCR / HEIC 單元測試 = 全部整合測試 108 pass + 2 skip 全綠
+- 前端：`selection` helper 5 個 vitest；`tsc -b`、`eslint`、`vite build` 全綠
+
+---
+
 ## [Unreleased] — Sprint 3.5 預覽頁強化
 
 ### 新增
