@@ -1,6 +1,7 @@
 package com.financehub.api.common;
 
 import jakarta.persistence.EntityNotFoundException;
+import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
@@ -60,9 +61,13 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(org.springframework.web.multipart.MaxUploadSizeExceededException.class)
     public ResponseEntity<ApiError> handlePayloadTooLarge(
-            org.springframework.web.multipart.MaxUploadSizeExceededException ex) {
+            org.springframework.web.multipart.MaxUploadSizeExceededException ex,
+            HttpServletRequest request) {
+        String code = request.getRequestURI().startsWith("/api/v1/receipts")
+                ? "file_too_large"
+                : "payload_too_large";
         return ResponseEntity.status(HttpStatus.PAYLOAD_TOO_LARGE)
-                .body(ApiError.of("payload_too_large", "File exceeds maximum size"));
+                .body(ApiError.of(code, "File exceeds maximum size"));
     }
 
     @ExceptionHandler(com.financehub.application.imports.OkRowNotEditableException.class)
@@ -98,6 +103,20 @@ public class GlobalExceptionHandler {
             com.financehub.application.receipts.ReceiptFileTooLargeException ex) {
         return ResponseEntity.status(HttpStatus.PAYLOAD_TOO_LARGE)
                 .body(ApiError.of("file_too_large", ex.getMessage()));
+    }
+
+    @ExceptionHandler(com.financehub.application.receipts.AccountNotOwnedException.class)
+    public ResponseEntity<ApiError> handleAccountNotOwned(
+            com.financehub.application.receipts.AccountNotOwnedException ex) {
+        return ResponseEntity.badRequest()
+                .body(ApiError.of("account_not_owned", ex.getMessage()));
+    }
+
+    @ExceptionHandler(com.financehub.application.receipts.CategoryNotOwnedException.class)
+    public ResponseEntity<ApiError> handleCategoryNotOwned(
+            com.financehub.application.receipts.CategoryNotOwnedException ex) {
+        return ResponseEntity.badRequest()
+                .body(ApiError.of("category_not_owned", ex.getMessage()));
     }
 
     @ExceptionHandler(com.financehub.application.receipts.ReceiptJobNotPendingException.class)

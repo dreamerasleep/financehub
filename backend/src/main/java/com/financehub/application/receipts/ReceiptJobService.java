@@ -58,7 +58,6 @@ public class ReceiptJobService {
         }
 
         byte[][] storedBytes = new byte[files.size()][];
-        byte[][] ocrBytes = new byte[files.size()][];
         String[] storedMime = new String[files.size()];
         for (int i = 0; i < files.size(); i++) {
             try {
@@ -82,11 +81,9 @@ public class ReceiptJobService {
                 } catch (OcrUnavailableException e) {
                     results[i] = ReceiptExtractionResult.error("heic_decode_failed");
                     errorCount++;
-                    ocrBytes[i] = null;
                     continue;
                 }
             }
-            ocrBytes[i] = forOcr;
             results[i] = ocrClient.extract(forOcr, mime);
             if (results[i].isError()) errorCount++; else okCount++;
         }

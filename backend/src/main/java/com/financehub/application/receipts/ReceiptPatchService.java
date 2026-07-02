@@ -51,13 +51,13 @@ public class ReceiptPatchService {
 
         if (req.accountId() != null) {
             if (accountRepo.findByIdAndUserId(req.accountId(), userId).isEmpty()) {
-                throw new IllegalArgumentException("account_not_owned");
+                throw new AccountNotOwnedException(req.accountId());
             }
             item.setUserAccountId(req.accountId());
         }
         if (req.categoryId() != null) {
             if (categoryRepo.findVisibleToUser(req.categoryId(), userId).isEmpty()) {
-                throw new IllegalArgumentException("category_not_owned");
+                throw new CategoryNotOwnedException(req.categoryId());
             }
             item.setUserCategoryId(req.categoryId());
         }

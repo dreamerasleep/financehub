@@ -195,13 +195,21 @@ class ReceiptJobServiceIT {
     @Test
     void list_recent_returns_only_own_jobs_in_id_desc() throws Exception {
         String token = register("ay@t.com");
-        mvc.perform(multipart("/api/v1/receipts").file(image("a.jpg", "image/jpeg", 64))
-                .header("Authorization", token)).andExpect(status().isCreated());
-        mvc.perform(multipart("/api/v1/receipts").file(image("b.jpg", "image/jpeg", 64))
-                .header("Authorization", token)).andExpect(status().isCreated());
+        long firstId = om.readTree(mvc.perform(multipart("/api/v1/receipts")
+                        .file(image("a.jpg", "image/jpeg", 64))
+                        .header("Authorization", token))
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString()).get("id").asLong();
+        long secondId = om.readTree(mvc.perform(multipart("/api/v1/receipts")
+                        .file(image("b.jpg", "image/jpeg", 64))
+                        .header("Authorization", token))
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString()).get("id").asLong();
         mvc.perform(get("/api/v1/receipts").header("Authorization", token))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.length()").value(2));
+                .andExpect(jsonPath("$.length()").value(2))
+                .andExpect(jsonPath("$[0].id").value((int) secondId))
+                .andExpect(jsonPath("$[1].id").value((int) firstId));
     }
 
     @Test

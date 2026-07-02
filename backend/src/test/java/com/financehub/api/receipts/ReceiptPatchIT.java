@@ -138,7 +138,7 @@ class ReceiptPatchIT {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"accountId\":999999}"))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.message").value("account_not_owned"));
+                .andExpect(jsonPath("$.error").value("account_not_owned"));
     }
 
     @Test
@@ -150,7 +150,7 @@ class ReceiptPatchIT {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"categoryId\":999999}"))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.message").value("category_not_owned"));
+                .andExpect(jsonPath("$.error").value("category_not_owned"));
     }
 
     @Test
