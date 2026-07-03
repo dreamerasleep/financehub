@@ -18,6 +18,13 @@
 - 24 h 自動過期排程
 - 新增 FakeReceiptOcrClient 測試 profile，本地 / CI 不打 Claude API
 
+### 修正（whole-branch code review 後 hotfix）
+
+- `PATCH /receipts/{jobId}/items/{itemId}` 遇到不屬於 caller 的 accountId / categoryId，現正確回 `{"error":"account_not_owned"}` / `{"error":"category_not_owned"}`（先前錯誤地被包成 `invalid_request`）
+- 上傳超過 servlet 5 MB / 15 MB 上限時，`/api/v1/receipts` 現統一回 `{"error":"file_too_large"}`（先前 production 會回 `payload_too_large`，與文件不一致）
+- 移除 `ReceiptJobService.upload` 未使用的 `ocrBytes[][]` 陣列
+- `list_recent` IT 補上 id 降冪順序的顯式斷言
+
 ### 測試
 
 - 後端：`ReceiptJobServiceIT` 12 案 + `ReceiptPatchIT` 8 案 + `ReceiptCommitIT` 11 案 + `ReceiptExpiryJobIT` 3 案 + OCR / HEIC 單元測試 = 全部整合測試 108 pass + 2 skip 全綠

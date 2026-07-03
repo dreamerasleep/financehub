@@ -34,7 +34,7 @@
 | HTTP | error | 何時 |
 |---|---|---|
 | 400 | `invalid_request` | files 為空 / >5 |
-| 413 | `file_too_large` | 單檔 >5 MB |
+| 413 | `file_too_large` | 單檔 >5 MB 或合計 >15 MB(servlet multipart 上限) |
 | 415 | `unsupported_media_type` | mime 不支援 |
 | 502 | `ocr_unavailable` | OCR 服務全批失敗 |
 
