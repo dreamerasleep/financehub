@@ -1,7 +1,7 @@
 import { Alert, Button, Col, Empty, Row, Space, Typography, message } from 'antd'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useMemo, useState } from 'react'
-import { useNavigate, useSearchParams } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { listAccounts } from '@/api/accounts'
 import { listCategories } from '@/api/categories'
 import {
@@ -132,7 +132,7 @@ export function ReceiptsPage() {
           type="warning"
           showIcon
           message="請先建立至少一個帳戶"
-          description={<a href="/accounts">前往帳戶頁</a>}
+          description={<Link to="/accounts">前往帳戶頁</Link>}
         />
       )
     }
