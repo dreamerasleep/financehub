@@ -6,6 +6,35 @@
 
 ---
 
+## [Unreleased] — Sprint 4 收據 OCR
+
+### 新增
+
+- **收據 OCR**：上傳 1–5 張收據圖 → Claude Sonnet 4.6 vision 萃取金額/日期/商家 → 預覽編輯 → 確認後寫 EXPENSE
+- 預覽頁三欄式 UX：縮圖列 + 即時編輯表單 + sticky toolbar
+- `POST /receipts`、`GET /receipts`、`GET /receipts/{id}`、`PATCH /receipts/{id}/items/{itemId}`、`POST /commit`、`POST /cancel`
+- ERROR 列可手動補欄位後翻成 OK
+- 影像不長期保存：commit / cancel / expire 後 image_bytes 立即 NULL
+- 24 h 自動過期排程
+- 新增 FakeReceiptOcrClient 測試 profile，本地 / CI 不打 Claude API
+
+### 修正（whole-branch code review 後 hotfix）
+
+- `PATCH /receipts/{jobId}/items/{itemId}` 遇到不屬於 caller 的 accountId / categoryId，現正確回 `{"error":"account_not_owned"}` / `{"error":"category_not_owned"}`（先前錯誤地被包成 `invalid_request`）
+- 上傳超過 servlet 5 MB / 15 MB 上限時，`/api/v1/receipts` 現統一回 `{"error":"file_too_large"}`（先前 production 會回 `payload_too_large`，與文件不一致）
+- 移除 `ReceiptJobService.upload` 未使用的 `ocrBytes[][]` 陣列
+- `list_recent` IT 補上 id 降冪順序的顯式斷言
+- 隱藏 `/api/v1/test/receipts/*` 假 OCR 端點於 `test` profile 且加 fixture 白名單，正式版不再打包假收據 JSON
+- 前端拆分路由 chunk，首次載入從 1.43 MB 主 bundle 降至各頁按需載入；`ReceiptsPage` 內「前往帳戶頁」改用 `<Link>`
+- `POST /receipts` 502 判準放寬：只要無任何 item 成功 OCR 且至少一張回 `ocr_unavailable`，就整批 502 不建 job（先前要求整批 error code 皆為 `ocr_unavailable`）
+
+### 測試
+
+- 後端：`ReceiptJobServiceIT` 12 案 + `ReceiptPatchIT` 8 案 + `ReceiptCommitIT` 11 案 + `ReceiptExpiryJobIT` 3 案 + OCR / HEIC 單元測試 = 全部整合測試 108 pass + 2 skip 全綠
+- 前端：`selection` helper 5 個 vitest；`tsc -b`、`eslint`、`vite build` 全綠
+
+---
+
 ## [Unreleased] — Sprint 3.5 預覽頁強化
 
 ### 新增

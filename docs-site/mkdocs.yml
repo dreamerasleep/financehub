@@ -81,6 +81,7 @@ nav:
       - 帳戶管理: user-guide/accounts.md
       - 交易紀錄: user-guide/transactions.md
       - CSV / Excel 匯入: user-guide/import.md
+      - 收據 OCR: user-guide/receipts.md
   - 系統架構:
       - architecture/index.md
       - 整體架構: architecture/overview.md
@@ -94,6 +95,7 @@ nav:
       - 帳戶 API: api-reference/accounts.md
       - 交易 API: api-reference/transactions.md
       - 匯入: api-reference/imports.md
+      - 收據: api-reference/receipts.md
   - 維運手冊:
       - operations/index.md
       - 本機開發: operations/local-dev.md

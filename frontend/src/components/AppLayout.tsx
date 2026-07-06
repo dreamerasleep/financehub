@@ -1,5 +1,5 @@
 import { Layout, Menu, Button, Space, Typography } from 'antd'
-import { LogoutOutlined, BankOutlined, SwapOutlined, ImportOutlined } from '@ant-design/icons'
+import { LogoutOutlined, BankOutlined, SwapOutlined, ImportOutlined, FileImageOutlined } from '@ant-design/icons'
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useAuthStore } from '@/store/auth'
 
@@ -39,6 +39,11 @@ export function AppLayout() {
               key: '/import',
               icon: <ImportOutlined />,
               label: <Link to="/import">匯入</Link>,
+            },
+            {
+              key: '/receipts',
+              icon: <FileImageOutlined />,
+              label: <Link to="/receipts">收據</Link>,
             },
           ]}
           style={{ flex: 1, minWidth: 0, background: 'transparent' }}

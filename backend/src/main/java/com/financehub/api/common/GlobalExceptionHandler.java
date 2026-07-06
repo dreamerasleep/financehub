@@ -1,6 +1,7 @@
 package com.financehub.api.common;
 
 import jakarta.persistence.EntityNotFoundException;
+import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
@@ -60,9 +61,13 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(org.springframework.web.multipart.MaxUploadSizeExceededException.class)
     public ResponseEntity<ApiError> handlePayloadTooLarge(
-            org.springframework.web.multipart.MaxUploadSizeExceededException ex) {
+            org.springframework.web.multipart.MaxUploadSizeExceededException ex,
+            HttpServletRequest request) {
+        String code = request.getRequestURI().startsWith("/api/v1/receipts")
+                ? "file_too_large"
+                : "payload_too_large";
         return ResponseEntity.status(HttpStatus.PAYLOAD_TOO_LARGE)
-                .body(ApiError.of("payload_too_large", "File exceeds maximum size"));
+                .body(ApiError.of(code, "File exceeds maximum size"));
     }
 
     @ExceptionHandler(com.financehub.application.imports.OkRowNotEditableException.class)
@@ -77,5 +82,82 @@ public class GlobalExceptionHandler {
             com.financehub.application.imports.JobNotPendingException ex) {
         return ResponseEntity.status(HttpStatus.CONFLICT)
                 .body(ApiError.of("job_not_pending", ex.getMessage()));
+    }
+
+    @ExceptionHandler(com.financehub.application.receipts.OcrUnavailableException.class)
+    public ResponseEntity<ApiError> handleOcrUnavailable(
+            com.financehub.application.receipts.OcrUnavailableException ex) {
+        return ResponseEntity.status(HttpStatus.BAD_GATEWAY)
+                .body(ApiError.of("ocr_unavailable", ex.getMessage()));
+    }
+
+    @ExceptionHandler(com.financehub.application.receipts.UnsupportedReceiptMediaTypeException.class)
+    public ResponseEntity<ApiError> handleUnsupportedReceiptMedia(
+            com.financehub.application.receipts.UnsupportedReceiptMediaTypeException ex) {
+        return ResponseEntity.status(HttpStatus.UNSUPPORTED_MEDIA_TYPE)
+                .body(ApiError.of("unsupported_media_type", ex.getMessage()));
+    }
+
+    @ExceptionHandler(com.financehub.application.receipts.ReceiptFileTooLargeException.class)
+    public ResponseEntity<ApiError> handleReceiptFileTooLarge(
+            com.financehub.application.receipts.ReceiptFileTooLargeException ex) {
+        return ResponseEntity.status(HttpStatus.PAYLOAD_TOO_LARGE)
+                .body(ApiError.of("file_too_large", ex.getMessage()));
+    }
+
+    @ExceptionHandler(com.financehub.application.receipts.AccountNotOwnedException.class)
+    public ResponseEntity<ApiError> handleAccountNotOwned(
+            com.financehub.application.receipts.AccountNotOwnedException ex) {
+        return ResponseEntity.badRequest()
+                .body(ApiError.of("account_not_owned", ex.getMessage()));
+    }
+
+    @ExceptionHandler(com.financehub.application.receipts.CategoryNotOwnedException.class)
+    public ResponseEntity<ApiError> handleCategoryNotOwned(
+            com.financehub.application.receipts.CategoryNotOwnedException ex) {
+        return ResponseEntity.badRequest()
+                .body(ApiError.of("category_not_owned", ex.getMessage()));
+    }
+
+    @ExceptionHandler(com.financehub.application.receipts.ReceiptJobNotPendingException.class)
+    public ResponseEntity<ApiError> handleReceiptJobNotPending(
+            com.financehub.application.receipts.ReceiptJobNotPendingException ex) {
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(ApiError.of("job_not_pending", ex.getMessage()));
+    }
+
+    @ExceptionHandler(com.financehub.application.receipts.ReceiptItemNotEditableException.class)
+    public ResponseEntity<ApiError> handleReceiptItemNotEditable(
+            com.financehub.application.receipts.ReceiptItemNotEditableException ex) {
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(ApiError.of("item_already_committed", ex.getMessage()));
+    }
+
+    @ExceptionHandler(com.financehub.application.receipts.IncompleteReceiptItemException.class)
+    public ResponseEntity<ApiError> handleIncompleteReceiptItem(
+            com.financehub.application.receipts.IncompleteReceiptItemException ex) {
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(ApiError.of("incomplete_item", ex.getMessage()));
+    }
+
+    @ExceptionHandler(com.financehub.application.receipts.ErrorItemSelectedException.class)
+    public ResponseEntity<ApiError> handleErrorItemSelected(
+            com.financehub.application.receipts.ErrorItemSelectedException ex) {
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(ApiError.of("error_item_selected", ex.getMessage()));
+    }
+
+    @ExceptionHandler(com.financehub.application.receipts.NothingToCommitException.class)
+    public ResponseEntity<ApiError> handleNothingToCommit(
+            com.financehub.application.receipts.NothingToCommitException ex) {
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(ApiError.of("nothing_to_commit", ex.getMessage()));
+    }
+
+    @ExceptionHandler(com.financehub.application.receipts.ReceiptJobExpiredException.class)
+    public ResponseEntity<ApiError> handleReceiptJobExpired(
+            com.financehub.application.receipts.ReceiptJobExpiredException ex) {
+        return ResponseEntity.status(HttpStatus.GONE)
+                .body(ApiError.of("job_expired", ex.getMessage()));
     }
 }

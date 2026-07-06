@@ -3,8 +3,8 @@
 > 本檔為**單一狀態真相來源**。每完成一段工作後即時更新「進度日誌」與下方任務狀態。
 > 詳細設計請見 [`plan.md`](./plan.md)；Sprint 任務藍圖請見 [`sprint-tasks-s0-s2.md`](./sprint-tasks-s0-s2.md)。
 
-- 最近更新：2026-06-22
-- 目前位置：**Sprint 3.5（Import 預覽頁強化完成，前後端皆綠，Playwright MCP E2E 5/5 通過）**
+- 最近更新：2026-07-01
+- 目前位置：**Sprint 4（收據 OCR 完成，前後端皆綠：backend 108 IT + 2 skip、frontend typecheck/lint/vitest/build 全綠）**
 - GitHub Repo：[dreamerasleep/financehub](https://github.com/dreamerasleep/financehub)（public）
 
 ---
@@ -19,7 +19,7 @@
 | S2.5 | W5 尾 | 轉帳交易（同幣別） | ✅ 完成（前後端） |
 | S3 | W6–7 | CSV / Excel 匯入 | ✅ 完成 |
 | S3.5 | W7 尾 | Import 預覽頁強化（filter / bulk / inline edit） | ✅ 完成（前後端 + MCP E2E 5/5） |
-| S4 | W8–9 | 收據 OCR | ⏳ 規劃中 |
+| S4 | W8–9 | 收據 OCR | ✅ 完成（前後端） |
 | S5 | W10–11 | 公開 API 整合（匯率 / 股價） | ⏳ 規劃中 |
 | S6 | W12–13 | Dashboard + ECharts 視覺化 | ⏳ 規劃中 |
 | S7 | W14–16 | 上線部署（Render）+ 強化 | ⏳ 規劃中 |
@@ -166,6 +166,20 @@
 ## 6. 進度日誌（Changelog）
 
 > 每次告一段落時新增一筆條目（最新在最上方）。
+
+### 2026-07-01 — Sprint 4 完成（收據 OCR）
+
+- 後端：Flyway V5 加 `receipt_jobs`、`receipt_job_items` 雙表（`image_bytes` BYTEA 於 commit/cancel/expire 後 NULL 化）；`ReceiptJobService` 上傳同步跑 OCR、`ReceiptPatchService` 支援 ERROR→OK 補欄位、`ReceiptCommitter` 整段 `@Transactional`（Validate → Write → Finalize），呼叫既有 `TransactionService` 建立 EXPENSE、`categoryId` null 自動 fallback 系統「其他支出」
+- OCR client 抽象 + `AnthropicReceiptOcrClient`（anthropic-java SDK 2.44、Sonnet 4.6 vision）與 `FakeReceiptOcrClient`（classpath fixture、queue/prefix/default 三段挑檔）；`ReceiptOcrConfig` 用 `financehub.receipts.ocr=fake` 屬性切換,本地 / CI 不打 API
+- HEIC 解碼：imageio-heif graceful-failure（Java 21 相容路徑）；`OcrExtractionError` = `unreadable_image` / `heic_decode_failed` / `no_amount` / `no_date` / `ocr_unavailable`
+- `ReceiptExpiryJob` 每小時掃 24h 未確認 job → EXPIRED + image_bytes NULL；`markExpired` 為 `@Transactional` 入口(修 CGLIB self-invocation)
+- 端點：`POST /receipts`（201 multipart 上限 5 檔 15 MB）、`GET /receipts`、`GET /receipts/{id}`(410 job_expired 攔截)、`PATCH /receipts/{id}/items/{itemId}`、`POST /commit`、`POST /cancel`；ApiError envelope 欄位 `error`(非 `code`)
+- 測試：`ReceiptJobServiceIT` 12 案 + `ReceiptPatchIT` 8 案 + `ReceiptCommitIT` 11 案 + `ReceiptExpiryJobIT` 3 案 + OCR / HEIC 單元測試 → **後端 108 IT + 2 skip 全綠**（HEIC 環境相依 2 案 skip 為 pre-existing）
+- 前端：`/receipts` 頁三欄式(縮圖列 + 即時編輯表單 + sticky commit toolbar)；`ReceiptUploader`(Dragger + 上限校驗)、`ReceiptThumbList`(status badge)、`ReceiptDraftForm`(dayjs 日期 + 錯誤訊息中文化 + ERROR→OK 促進)；`selection.ts` helper + 5 個 vitest；`tsc -b` / `eslint` / `vite build` 全綠
+- 測試 profile 專用 `FakeReceiptOcrController`(`@ConditionalOnProperty` 只在 `financehub.receipts.ocr=fake` 時裝),供 E2E enqueue fixture
+- 分支：`feature/sprint-4-receipt-ocr`,commits C1 `cc44189`(schema+entities+DTO+OCR client)、C1-fix `78047ec`(1x1 圖 fixture)、C2 `3febd34`(upload + POST)、C3 `3b05b63`(patch+commit+cancel+scheduler)、C3-fix `cca1fd4`(`@Transactional` 修正 CGLIB self-invocation)、C4 `5ce3a13`(frontend + fake controller)、C5 `<本 commit>`(docs sync)
+- 文件：`user-guide/receipts.md`、`api-reference/receipts.md`、`changelog.md` 加 S4 unreleased 段;`mkdocs.yml` nav 加兩條;PR：TBD
+- **下一步**：merge PR → Sprint 5(公開 API 整合)
 
 ### 2026-06-22 — Sprint 3.5 完成（Import 預覽頁強化）
 
