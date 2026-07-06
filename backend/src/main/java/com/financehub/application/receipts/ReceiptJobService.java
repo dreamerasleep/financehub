@@ -88,9 +88,9 @@ public class ReceiptJobService {
             if (results[i].isError()) errorCount++; else okCount++;
         }
 
-        if (okCount == 0 && errorCount == files.size()
-                && allMatch(results, "ocr_unavailable")) {
-            log.warn("OCR unavailable for entire batch (userId={}, n={})", userId, files.size());
+        if (okCount == 0 && anyMatch(results, "ocr_unavailable")) {
+            log.warn("OCR unavailable — no items succeeded (userId={}, n={}, allErrors={})",
+                    userId, files.size(), describeErrors(results));
             throw new OcrUnavailableException("ocr_unavailable");
         }
 
@@ -159,10 +159,19 @@ public class ReceiptJobService {
         );
     }
 
-    private boolean allMatch(ReceiptExtractionResult[] results, String code) {
+    private boolean anyMatch(ReceiptExtractionResult[] results, String code) {
         for (ReceiptExtractionResult r : results) {
-            if (r == null || !code.equals(r.errorCode())) return false;
+            if (r != null && code.equals(r.errorCode())) return true;
         }
-        return true;
+        return false;
+    }
+
+    private String describeErrors(ReceiptExtractionResult[] results) {
+        StringBuilder sb = new StringBuilder("[");
+        for (int i = 0; i < results.length; i++) {
+            if (i > 0) sb.append(", ");
+            sb.append(results[i] == null ? "null" : results[i].errorCode());
+        }
+        return sb.append("]").toString();
     }
 }

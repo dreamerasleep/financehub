@@ -148,6 +148,38 @@ class ReceiptJobServiceIT {
     }
 
     @Test
+    void upload_mixed_errors_including_ocr_unavailable_returns_502() throws Exception {
+        fake().enqueue("/receipts/does-not-exist.json");
+        fake().enqueue("/receipts/error-unreadable.json");
+        String token = register("a7b@t.com");
+        mvc.perform(multipart("/api/v1/receipts")
+                        .file(image("a.jpg", "image/jpeg", 64))
+                        .file(image("b.jpg", "image/jpeg", 64))
+                        .header("Authorization", token))
+                .andExpect(status().isBadGateway())
+                .andExpect(jsonPath("$.error").value("ocr_unavailable"));
+
+        mvc.perform(get("/api/v1/receipts").header("Authorization", token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$").isEmpty());
+    }
+
+    @Test
+    void upload_partial_ok_with_ocr_unavailable_still_returns_201() throws Exception {
+        fake().enqueue("/receipts/ok-fullmart.json");
+        fake().enqueue("/receipts/does-not-exist.json");
+        String token = register("a7c@t.com");
+        mvc.perform(multipart("/api/v1/receipts")
+                        .file(image("a.jpg", "image/jpeg", 64))
+                        .file(image("b.jpg", "image/jpeg", 64))
+                        .header("Authorization", token))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.okCount").value(1))
+                .andExpect(jsonPath("$.errorCount").value(1))
+                .andExpect(jsonPath("$.items[1].errorMessage").value("ocr_unavailable"));
+    }
+
+    @Test
     void upload_heic_decoded_then_extracted() throws Exception {
         String token = register("a8@t.com");
         byte[] heic;

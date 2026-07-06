@@ -24,6 +24,9 @@
 - 上傳超過 servlet 5 MB / 15 MB 上限時，`/api/v1/receipts` 現統一回 `{"error":"file_too_large"}`（先前 production 會回 `payload_too_large`，與文件不一致）
 - 移除 `ReceiptJobService.upload` 未使用的 `ocrBytes[][]` 陣列
 - `list_recent` IT 補上 id 降冪順序的顯式斷言
+- 隱藏 `/api/v1/test/receipts/*` 假 OCR 端點於 `test` profile 且加 fixture 白名單，正式版不再打包假收據 JSON
+- 前端拆分路由 chunk，首次載入從 1.43 MB 主 bundle 降至各頁按需載入；`ReceiptsPage` 內「前往帳戶頁」改用 `<Link>`
+- `POST /receipts` 502 判準放寬：只要無任何 item 成功 OCR 且至少一張回 `ocr_unavailable`，就整批 502 不建 job（先前要求整批 error code 皆為 `ocr_unavailable`）
 
 ### 測試
 

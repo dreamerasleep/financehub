@@ -36,7 +36,7 @@
 | 400 | `invalid_request` | files 為空 / >5 |
 | 413 | `file_too_large` | 單檔 >5 MB 或合計 >15 MB(servlet multipart 上限) |
 | 415 | `unsupported_media_type` | mime 不支援 |
-| 502 | `ocr_unavailable` | OCR 服務全批失敗 |
+| 502 | `ocr_unavailable` | 無任何 item 成功 OCR，且至少一張回 `ocr_unavailable`（服務暫時性故障；不建 job，讓 caller 重試） |
 
 ## 列出最近匯入
 
