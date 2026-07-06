@@ -6,7 +6,10 @@ import com.financehub.domain.receipts.ReceiptJobItemRepository;
 import com.financehub.domain.receipts.ReceiptJobItemStatus;
 import com.financehub.domain.receipts.ReceiptJobRepository;
 import com.financehub.domain.receipts.ReceiptJobStatus;
+import com.financehub.domain.user.User;
+import com.financehub.domain.user.UserRepository;
 import com.financehub.support.PostgresTestcontainer;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -15,6 +18,7 @@ import org.springframework.test.context.ContextConfiguration;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.OffsetDateTime;
+import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -27,9 +31,19 @@ class ReceiptExpiryJobIT {
     @Autowired private ReceiptJobRepository jobRepo;
     @Autowired private ReceiptJobItemRepository itemRepo;
     @Autowired private ReceiptExpiryJob expiry;
+    @Autowired private UserRepository userRepo;
+
+    private Long userId;
+
+    @BeforeEach
+    void createOwner() {
+        User u = userRepo.saveAndFlush(new User(
+                "expiry-" + UUID.randomUUID() + "@t.com", "T", "hash"));
+        userId = u.getId();
+    }
 
     private ReceiptJob createJobAt(OffsetDateTime expiresAt, ReceiptJobStatus status) {
-        ReceiptJob j = jobRepo.saveAndFlush(new ReceiptJob(1L));
+        ReceiptJob j = jobRepo.saveAndFlush(new ReceiptJob(userId));
         j.setStatus(status);
         j.setExpiresAt(expiresAt);
         jobRepo.saveAndFlush(j);
