@@ -38,10 +38,11 @@ class ExchangeRateRepositoryIT {
         OffsetDateTime t1 = OffsetDateTime.parse("2026-07-10T09:10:00Z");
         OffsetDateTime t2 = OffsetDateTime.parse("2026-07-11T09:10:00Z");
         repo.upsertOne("USD", new BigDecimal("30.50"), t1, "CBC");
-        repo.upsertOne("USD", new BigDecimal("30.80"), t2, "CBC");
+        repo.upsertOne("USD", new BigDecimal("30.80"), t2, "ECB");
         ExchangeRate row = repo.findById("USD").orElseThrow();
         assertThat(row.getRateToTwd()).isEqualByComparingTo("30.80");
         assertThat(row.getFetchedAt()).isEqualTo(t2);
+        assertThat(row.getSource()).isEqualTo("ECB");
     }
 
     @Test
@@ -50,6 +51,15 @@ class ExchangeRateRepositoryIT {
         assertThatThrownBy(() ->
                 repo.upsertOne("usd", new BigDecimal("30.50"), t, "CBC"))
                 .isInstanceOf(DataIntegrityViolationException.class);
+    }
+
+    @Test
+    void zero_rate_rejected_by_check_constraint() {
+        OffsetDateTime t = OffsetDateTime.parse("2026-07-10T09:10:00Z");
+        assertThatThrownBy(() -> {
+            repo.upsertOne("USD", BigDecimal.ZERO, t, "CBC");
+            repo.flush();
+        }).isInstanceOf(DataIntegrityViolationException.class);
     }
 
     @Test
