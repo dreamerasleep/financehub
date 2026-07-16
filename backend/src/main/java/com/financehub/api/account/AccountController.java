@@ -1,7 +1,9 @@
 package com.financehub.api.account;
 
 import com.financehub.application.account.AccountService;
+import com.financehub.application.account.AccountsSummaryView;
 import com.financehub.domain.account.Account;
+import com.financehub.domain.exchangerate.SupportedCurrencies;
 import com.financehub.security.AuthenticatedUser;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
@@ -21,16 +23,23 @@ public class AccountController {
     }
 
     @GetMapping
-    public List<AccountDtos.AccountResponse> list(@AuthenticationPrincipal AuthenticatedUser user) {
-        return accountService.listForUser(user.id()).stream()
-                .map(AccountDtos.AccountResponse::from)
+    public AccountDtos.AccountsListResponse list(@AuthenticationPrincipal AuthenticatedUser user) {
+        AccountsSummaryView view = accountService.listWithSummary(user.id());
+        List<AccountDtos.AccountResponse> items = view.accounts().stream()
+                .map(a -> AccountDtos.AccountResponse.from(a, view.balanceInTwdByAccountId().get(a.getId())))
                 .toList();
+        return new AccountDtos.AccountsListResponse(
+                SupportedCurrencies.HOME,
+                view.totalBalanceInTwd(),
+                view.ratesFetchedAt(),
+                view.ratesStaleDays(),
+                items);
     }
 
     @GetMapping("/{id}")
     public AccountDtos.AccountResponse get(@AuthenticationPrincipal AuthenticatedUser user,
                                            @PathVariable Long id) {
-        return AccountDtos.AccountResponse.from(accountService.getForUser(user.id(), id));
+        return AccountDtos.AccountResponse.fromSingle(accountService.getForUser(user.id(), id));
     }
 
     @PostMapping
@@ -38,7 +47,7 @@ public class AccountController {
                                                               @Valid @RequestBody AccountDtos.CreateAccountRequest request) {
         Account account = accountService.create(user.id(), request.name(), request.type(),
                 request.currency(), request.initialBalance());
-        return ResponseEntity.status(201).body(AccountDtos.AccountResponse.from(account));
+        return ResponseEntity.status(201).body(AccountDtos.AccountResponse.fromSingle(account));
     }
 
     @PutMapping("/{id}")
@@ -47,7 +56,7 @@ public class AccountController {
                                               @Valid @RequestBody AccountDtos.UpdateAccountRequest request) {
         Account account = accountService.update(user.id(), id, request.name(), request.type(),
                 request.currency(), request.currentBalance());
-        return AccountDtos.AccountResponse.from(account);
+        return AccountDtos.AccountResponse.fromSingle(account);
     }
 
     @DeleteMapping("/{id}")

@@ -200,7 +200,7 @@ class ImportJobIT {
                         .header("Authorization", bearer))
                 .andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
-        for (JsonNode node : objectMapper.readTree(resp)) {
+        for (JsonNode node : objectMapper.readTree(resp).get("accounts")) {
             if (name.equals(node.get("name").asText())) {
                 return node.get("id").asLong();
             }

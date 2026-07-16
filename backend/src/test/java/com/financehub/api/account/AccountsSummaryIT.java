@@ -1,0 +1,166 @@
+package com.financehub.api.account;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.financehub.application.exchangerate.ExchangeRateService;
+import com.financehub.domain.exchangerate.ExchangeRateRepository;
+import com.financehub.support.PostgresTestcontainer;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.MediaType;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.ContextConfiguration;
+import org.springframework.test.web.servlet.MockMvc;
+
+import java.math.BigDecimal;
+import java.time.OffsetDateTime;
+import java.time.temporal.ChronoUnit;
+import java.util.Map;
+
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+@SpringBootTest
+@AutoConfigureMockMvc
+@ActiveProfiles("test")
+@ContextConfiguration(initializers = PostgresTestcontainer.class)
+class AccountsSummaryIT {
+
+    @Autowired private MockMvc mockMvc;
+    @Autowired private ObjectMapper objectMapper;
+    @Autowired private ExchangeRateRepository rateRepo;
+    @Autowired private ExchangeRateService rateService;
+
+    @BeforeEach
+    void resetRates() { rateRepo.deleteAll(); }
+
+    private String registerAndGetToken() throws Exception {
+        String email = "summary+" + System.nanoTime() + "@example.com";
+        String resp = mockMvc.perform(post("/api/v1/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "email", email, "name", "T", "password", "Tester1234!"))))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        return objectMapper.readTree(resp).get("token").asText();
+    }
+
+    private void createAccount(String bearer, String name, String currency, String balance) throws Exception {
+        mockMvc.perform(post("/api/v1/accounts")
+                        .header("Authorization", bearer)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "name", name, "type", "SAVING",
+                                "currency", currency, "initialBalance", balance))))
+                .andExpect(status().isCreated());
+    }
+
+    @Test
+    void empty_rates_returns_null_summary_and_null_per_account_twd() throws Exception {
+        String bearer = "Bearer " + registerAndGetToken();
+        createAccount(bearer, "USD 帳戶", "USD", "1000.00");
+
+        mockMvc.perform(get("/api/v1/accounts").header("Authorization", bearer))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.homeCurrency").value("TWD"))
+                .andExpect(jsonPath("$.totalBalanceInTwd").doesNotExist())
+                .andExpect(jsonPath("$.ratesFetchedAt").doesNotExist())
+                .andExpect(jsonPath("$.ratesStaleDays").doesNotExist())
+                .andExpect(jsonPath("$.accounts[0].balanceInTwd").doesNotExist());
+    }
+
+    @Test
+    void twd_account_has_balance_in_twd_equal_to_balance_even_without_rates() throws Exception {
+        String bearer = "Bearer " + registerAndGetToken();
+        createAccount(bearer, "TWD 帳戶", "TWD", "50000.00");
+
+        mockMvc.perform(get("/api/v1/accounts").header("Authorization", bearer))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.accounts[0].currency").value("TWD"))
+                .andExpect(jsonPath("$.accounts[0].balanceInTwd").value(50000.00))
+                .andExpect(jsonPath("$.totalBalanceInTwd").value(50000.00));
+    }
+
+    @Test
+    void with_rates_multi_currency_accounts_convert_correctly() throws Exception {
+        String bearer = "Bearer " + registerAndGetToken();
+        createAccount(bearer, "TWD", "TWD", "10000.00");
+        createAccount(bearer, "USD", "USD", "1000.00");
+        rateService.refreshOnce();  // fake client: USD=30.50
+
+        mockMvc.perform(get("/api/v1/accounts").header("Authorization", bearer))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.accounts[?(@.currency=='TWD')].balanceInTwd").value(10000.00))
+                .andExpect(jsonPath("$.accounts[?(@.currency=='USD')].balanceInTwd").value(30500.00))
+                .andExpect(jsonPath("$.totalBalanceInTwd").value(40500.00));
+    }
+
+    @Test
+    void unsupported_currency_gets_null_balance_in_twd_and_is_excluded_from_total() throws Exception {
+        String bearer = "Bearer " + registerAndGetToken();
+        createAccount(bearer, "TWD", "TWD", "10000.00");
+        createAccount(bearer, "THB", "THB", "1000.00");
+        rateService.refreshOnce();
+
+        mockMvc.perform(get("/api/v1/accounts").header("Authorization", bearer))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.accounts[?(@.currency=='THB')].balanceInTwd").doesNotExist())
+                .andExpect(jsonPath("$.totalBalanceInTwd").value(10000.00));
+    }
+
+    @Test
+    void stale_days_reflects_fetched_at_age() throws Exception {
+        String bearer = "Bearer " + registerAndGetToken();
+        createAccount(bearer, "TWD", "TWD", "10000.00");
+        rateService.refreshOnce();
+        OffsetDateTime fiveDaysAgo = OffsetDateTime.now().minus(5, ChronoUnit.DAYS);
+        rateRepo.overrideAllFetchedAt(fiveDaysAgo);
+
+        mockMvc.perform(get("/api/v1/accounts").header("Authorization", bearer))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.ratesStaleDays").value(5));
+    }
+
+    @Test
+    void fresh_rates_have_stale_days_zero() throws Exception {
+        String bearer = "Bearer " + registerAndGetToken();
+        createAccount(bearer, "TWD", "TWD", "10000.00");
+        rateService.refreshOnce();
+
+        mockMvc.perform(get("/api/v1/accounts").header("Authorization", bearer))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.ratesStaleDays").value(0));
+    }
+
+    @Test
+    void empty_accounts_list_still_returns_valid_response() throws Exception {
+        String bearer = "Bearer " + registerAndGetToken();
+
+        mockMvc.perform(get("/api/v1/accounts").header("Authorization", bearer))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.homeCurrency").value("TWD"))
+                .andExpect(jsonPath("$.accounts").isArray())
+                .andExpect(jsonPath("$.accounts").isEmpty());
+    }
+
+    @Test
+    void single_account_get_endpoint_returns_no_twd_field_in_body() throws Exception {
+        String bearer = "Bearer " + registerAndGetToken();
+        String createResp = mockMvc.perform(post("/api/v1/accounts")
+                        .header("Authorization", bearer)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "name", "TWD", "type", "SAVING",
+                                "currency", "TWD", "initialBalance", "50000.00"))))
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
+        Long id = objectMapper.readTree(createResp).get("id").asLong();
+
+        mockMvc.perform(get("/api/v1/accounts/" + id).header("Authorization", bearer))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.balanceInTwd").doesNotExist());
+    }
+}
