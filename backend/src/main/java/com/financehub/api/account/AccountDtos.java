@@ -1,6 +1,5 @@
 package com.financehub.api.account;
 
-import com.fasterxml.jackson.annotation.JsonInclude;
 import com.financehub.domain.account.Account;
 import com.financehub.domain.account.AccountType;
 import jakarta.validation.constraints.NotBlank;
@@ -30,7 +29,6 @@ public final class AccountDtos {
             BigDecimal currentBalance
     ) {}
 
-    @JsonInclude(JsonInclude.Include.NON_NULL)
     public record AccountResponse(
             Long id,
             String name,
@@ -52,7 +50,6 @@ public final class AccountDtos {
         }
     }
 
-    @JsonInclude(JsonInclude.Include.NON_NULL)
     public record AccountsListResponse(
             String homeCurrency,
             BigDecimal totalBalanceInTwd,

@@ -19,6 +19,8 @@ import java.time.OffsetDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.Map;
 
+import static org.hamcrest.Matchers.contains;
+import static org.hamcrest.Matchers.nullValue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -66,10 +68,10 @@ class AccountsSummaryIT {
         mockMvc.perform(get("/api/v1/accounts").header("Authorization", bearer))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.homeCurrency").value("TWD"))
-                .andExpect(jsonPath("$.totalBalanceInTwd").doesNotExist())
-                .andExpect(jsonPath("$.ratesFetchedAt").doesNotExist())
-                .andExpect(jsonPath("$.ratesStaleDays").doesNotExist())
-                .andExpect(jsonPath("$.accounts[0].balanceInTwd").doesNotExist());
+                .andExpect(jsonPath("$.totalBalanceInTwd").value(nullValue()))
+                .andExpect(jsonPath("$.ratesFetchedAt").value(nullValue()))
+                .andExpect(jsonPath("$.ratesStaleDays").value(nullValue()))
+                .andExpect(jsonPath("$.accounts[0].balanceInTwd").value(nullValue()));
     }
 
     @Test
@@ -107,7 +109,7 @@ class AccountsSummaryIT {
 
         mockMvc.perform(get("/api/v1/accounts").header("Authorization", bearer))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.accounts[?(@.currency=='THB')].balanceInTwd").doesNotExist())
+                .andExpect(jsonPath("$.accounts[?(@.currency=='THB')].balanceInTwd").value(contains(nullValue())))
                 .andExpect(jsonPath("$.totalBalanceInTwd").value(10000.00));
     }
 
@@ -161,6 +163,39 @@ class AccountsSummaryIT {
 
         mockMvc.perform(get("/api/v1/accounts/" + id).header("Authorization", bearer))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.balanceInTwd").doesNotExist());
+                .andExpect(jsonPath("$.balanceInTwd").value(nullValue()));
+    }
+
+    @Test
+    void unauthorized_returns_401() throws Exception {
+        mockMvc.perform(get("/api/v1/accounts"))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void cross_user_isolation_totals_scoped_to_caller() throws Exception {
+        String bearerA = "Bearer " + registerAndGetToken();
+        String bearerB = "Bearer " + registerAndGetToken();
+
+        // User A: TWD + USD accounts; seed rates so conversion works
+        createAccount(bearerA, "TWD 帳戶", "TWD", "10000.00");
+        createAccount(bearerA, "USD 帳戶", "USD", "100.00");
+        rateService.refreshOnce();  // fake client: USD=30.50
+
+        // User B: single TWD account
+        createAccount(bearerB, "TWD 帳戶", "TWD", "5000.00");
+
+        // Assert user A sees only their 2 accounts and correct total (10000 + 100*30.50 = 13050)
+        mockMvc.perform(get("/api/v1/accounts").header("Authorization", bearerA))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.accounts.length()").value(2))
+                .andExpect(jsonPath("$.totalBalanceInTwd").value(13050.00));
+
+        // Assert user B sees only their 1 account and correct total
+        mockMvc.perform(get("/api/v1/accounts").header("Authorization", bearerB))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.accounts.length()").value(1))
+                .andExpect(jsonPath("$.accounts[0].currency").value("TWD"))
+                .andExpect(jsonPath("$.totalBalanceInTwd").value(5000.00));
     }
 }
