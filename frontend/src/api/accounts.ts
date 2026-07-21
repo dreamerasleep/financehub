@@ -1,8 +1,8 @@
 import { apiClient } from './client'
-import type { Account, AccountInput } from '@/types/account'
+import type { Account, AccountInput, AccountsResponse } from '@/types/account'
 
-export async function listAccounts(): Promise<Account[]> {
-  const { data } = await apiClient.get<Account[]>('/api/v1/accounts')
+export async function listAccounts(): Promise<AccountsResponse> {
+  const { data } = await apiClient.get<AccountsResponse>('/api/v1/accounts')
   return data
 }
 

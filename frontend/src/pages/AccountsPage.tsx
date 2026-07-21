@@ -45,10 +45,12 @@ export function AccountsPage() {
   const [editing, setEditing] = useState<Account | null>(null)
   const [form] = Form.useForm<AccountInput>()
 
-  const { data: accounts = [], isLoading } = useQuery({
+  const accountsQ = useQuery({
     queryKey: ['accounts'],
     queryFn: listAccounts,
   })
+  const accounts = accountsQ.data?.accounts ?? []
+  const isLoading = accountsQ.isLoading
 
   const createMutation = useMutation({
     mutationFn: createAccount,

@@ -126,7 +126,7 @@ export function ReceiptsPage() {
   }
 
   if (jobId == null) {
-    if (accountsQ.isSuccess && (accountsQ.data?.length ?? 0) === 0) {
+    if (accountsQ.isSuccess && (accountsQ.data?.accounts?.length ?? 0) === 0) {
       return (
         <Alert
           type="warning"
@@ -156,7 +156,7 @@ export function ReceiptsPage() {
           {selectedItem ? (
             <ReceiptDraftForm
               item={selectedItem}
-              accounts={accountsQ.data ?? []}
+              accounts={accountsQ.data?.accounts ?? []}
               categories={categoriesQ.data ?? []}
               saving={patch.isPending}
               onSave={handleSave}

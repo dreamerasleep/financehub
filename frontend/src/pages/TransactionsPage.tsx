@@ -84,10 +84,11 @@ export function TransactionsPage() {
     queryFn: () => listTransactions(params),
   })
 
-  const { data: accounts = [] } = useQuery({
+  const accountsQ = useQuery({
     queryKey: ['accounts'],
     queryFn: listAccounts,
   })
+  const accounts = useMemo(() => accountsQ.data?.accounts ?? [], [accountsQ.data])
 
   const { data: categories = [] } = useQuery({
     queryKey: ['categories'],

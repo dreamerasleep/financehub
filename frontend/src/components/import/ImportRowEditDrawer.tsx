@@ -125,7 +125,7 @@ export function ImportRowEditDrawer({ jobId, row, open, onClose, onPatched }: Pr
         </Form.Item>
         <Form.Item name="account" label="帳戶" rules={[{ required: true }]}>
           <Select
-            options={(accountsQuery.data ?? []).map((a) => ({ value: a.name, label: a.name }))}
+            options={(accountsQuery.data?.accounts ?? []).map((a) => ({ value: a.name, label: a.name }))}
             loading={accountsQuery.isLoading}
           />
         </Form.Item>
@@ -154,7 +154,7 @@ export function ImportRowEditDrawer({ jobId, row, open, onClose, onPatched }: Pr
           <Select
             disabled={type !== 'TRANSFER'}
             allowClear
-            options={(accountsQuery.data ?? [])
+            options={(accountsQuery.data?.accounts ?? [])
               .filter((a) => a.name !== accountName)
               .map((a) => ({ value: a.name, label: a.name }))}
           />
