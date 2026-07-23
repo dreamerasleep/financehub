@@ -2,25 +2,44 @@
 
 所有端點皆需 `Authorization: Bearer <JWT>`。回傳資料僅限**自己**的帳戶。
 
-## GET `/api/v1/accounts`
+## 列出帳戶
 
-列出我所有的帳戶（依 id 升序）。
+`GET /accounts` — 回登入者所有帳戶,含 TWD 換算彙總
 
-### Response — 200 OK
+回應 `200`:
 
 ```json
-[
-  {
-    "id": 1,
-    "name": "玉山活存",
-    "type": "SAVING",
-    "currency": "TWD",
-    "currentBalance": 50000.00,
-    "createdAt": "2026-06-17T07:30:00+08:00",
-    "updatedAt": "2026-06-17T07:30:00+08:00"
-  }
-]
+{
+  "homeCurrency": "TWD",
+  "totalBalanceInTwd": "191500.00",
+  "ratesFetchedAt": "2026-07-10T09:10:00Z",
+  "ratesStaleDays": 0,
+  "accounts": [
+    {
+      "id": 1, "name": "台幣帳戶", "type": "SAVING", "currency": "TWD",
+      "currentBalance": "100000.00", "balanceInTwd": "100000.00",
+      "createdAt": "...", "updatedAt": "..."
+    },
+    {
+      "id": 2, "name": "美股券商", "type": "INVESTMENT", "currency": "USD",
+      "currentBalance": "3000.00", "balanceInTwd": "91500.00",
+      "createdAt": "...", "updatedAt": "..."
+    }
+  ]
+}
 ```
+
+**欄位語意:**
+
+| 欄位 | 型別 | 說明 |
+|---|---|---|
+| `homeCurrency` | string | 恆為 `"TWD"` |
+| `totalBalanceInTwd` | string / null | `accounts[].balanceInTwd` 加總 (跳過 null);全 null 為 `null` |
+| `ratesFetchedAt` | ISO-8601 / null | 最新一次匯率抓取時間;首次部署前為 `null` |
+| `ratesStaleDays` | integer / null | 依 Asia/Taipei 時區計算;`null` = 尚未抓過 |
+| `accounts[].balanceInTwd` | string / null | 匯率缺(該幣別不在 USD/JPY/HKD/EUR/CNY/GBP 或表全空)為 `null`;TWD 幣別則等於 currentBalance |
+
+**Breaking change from 0.5.x:** 回應由陣列改為含 summary 的物件;`accounts` 欄位承接原陣列內容並多帶一欄 `balanceInTwd`。
 
 ---
 
