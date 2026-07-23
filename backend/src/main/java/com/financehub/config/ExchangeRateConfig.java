@@ -24,6 +24,7 @@ public class ExchangeRateConfig {
     }
 
     @Bean
+    @Profile("!test")
     @ConditionalOnMissingBean(ExchangeRateClient.class)
     public ExchangeRateClient cbcExchangeRateClient(
             @Value("${financehub.exchange-rate.cbc-url}") String cbcUrl) {

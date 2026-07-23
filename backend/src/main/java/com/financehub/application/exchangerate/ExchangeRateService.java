@@ -41,9 +41,7 @@ public class ExchangeRateService {
         OffsetDateTime now = OffsetDateTime.now(clock);
         String source = client instanceof FakeExchangeRateClient ? "FAKE" : "CBC";
         try {
-            for (Map.Entry<String, BigDecimal> entry : rates.entrySet()) {
-                repo.upsertOne(entry.getKey(), entry.getValue(), now, source);
-            }
+            repo.upsertAll(rates, now, source);
             log.info("Exchange rates refreshed: {} currencies at {}", rates.size(), now);
         } catch (RuntimeException e) {
             log.error("Exchange rate DB upsert failed, keeping stale values", e);

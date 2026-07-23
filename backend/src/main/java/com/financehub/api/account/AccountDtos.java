@@ -44,7 +44,7 @@ public final class AccountDtos {
                     a.getCurrentBalance(), balanceInTwd, a.getCreatedAt(), a.getUpdatedAt());
         }
         public static AccountResponse fromSingle(Account a) {
-            // For single-account endpoints (get/create/update): balanceInTwd omitted (null)
+            // For single-account endpoints (get/create/update): balanceInTwd always null
             return new AccountResponse(a.getId(), a.getName(), a.getType(), a.getCurrency(),
                     a.getCurrentBalance(), null, a.getCreatedAt(), a.getUpdatedAt());
         }
