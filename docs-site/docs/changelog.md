@@ -6,6 +6,30 @@
 
 ---
 
+## [Unreleased] — Sprint 5A 匯率整合
+
+### 新增
+
+- **匯率彙總**:帳戶列表頁顯示每個帳戶 TWD 換算 + 頁面頂端「總資產(TWD 換算)」
+- 6 個支援幣別:USD、JPY、HKD、EUR、CNY、GBP(對 TWD)
+- 每日 09:10 (Asia/Taipei) 自動抓央行 / 台銀牌告匯率
+- 過期匯率三級 banner:0-2 天不顯示、3-6 天黃色、7+ 天紅色、尚未就緒藍色
+- 未支援幣別(如 THB)在列表顯示「無匯率」,不計入總資產
+
+### 變更
+
+- **Breaking**:`GET /api/v1/accounts` 回應由 array 改為 `{homeCurrency, totalBalanceInTwd, ratesFetchedAt, ratesStaleDays, accounts[]}` 物件
+- `Account.balanceInTwd` 新欄位:匯率可用時填 TWD 換算,否則 null;TWD 帳戶等於 currentBalance
+
+### 測試
+
+- 後端 IT:108 → **~135 全綠**;新增 `ExchangeRateRepositoryIT`、`ExchangeRateServiceIT`、`ExchangeRateServiceFailureIT`、`CbcExchangeRateClientIT`(WireMock)、`AccountsSummaryIT`
+- 後端單元:`CbcCsvParserTest` 6 案
+- 前端 vitest:`exchangeRate.test.ts` 7 案
+- E2E:Playwright MCP 加 4 案(有匯率、清空、5 天前、僅 TWD 帳戶)
+
+---
+
 ## [Unreleased] — Sprint 4 收據 OCR
 
 ### 新增
@@ -147,6 +171,7 @@
 | 0.3.0 | S2 | 交易紀錄 + 手動輸入 | 2 週 |
 | 0.4.0 | S3 | CSV / Excel 匯入 | 2 週 |
 | 0.5.0 | S4 | 收據 OCR | 2 週 |
-| 0.6.0 | S5 | 公開 API（匯率 / 股價）| 2 週 |
+| 0.6.0 | S5A | 公開 API — 匯率 | 1 週 |
+| 0.6.1 | S5B | 公開 API — 股價 | 2 週 |
 | 0.7.0 | S6 | Dashboard + ECharts | 2 週 |
 | 1.0.0 | S7 | Render 上線 + 強化 | 3 週 |

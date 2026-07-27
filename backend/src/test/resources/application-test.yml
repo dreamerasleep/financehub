@@ -12,3 +12,6 @@ financehub:
       expiration: PT1H
   receipts:
     ocr: fake
+  exchange-rate:
+    source: fake
+    scheduler-enabled: false

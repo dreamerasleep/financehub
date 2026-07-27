@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import {
+  Alert,
   Button,
   Card,
   Form,
@@ -9,6 +10,7 @@ import {
   Popconfirm,
   Select,
   Space,
+  Statistic,
   Table,
   Tag,
   Typography,
@@ -28,8 +30,13 @@ import {
   ACCOUNT_TYPE_LABEL,
 } from '@/types/account'
 import type { Account, AccountInput, AccountType } from '@/types/account'
+import {
+  formatBalanceInTwd,
+  formatTotalTwd,
+  computeStaleLevel,
+} from '@/lib/exchangeRate'
 
-const { Title } = Typography
+const { Title, Text } = Typography
 
 const typeColor: Record<AccountType, string> = {
   CHECKING: 'blue',
@@ -39,16 +46,60 @@ const typeColor: Record<AccountType, string> = {
   CASH: 'gold',
 }
 
+function StaleBanner({ days }: { days: number | null }) {
+  const level = computeStaleLevel(days)
+  if (level === 'ok') return null
+  if (level === 'empty') {
+    return (
+      <Alert
+        type="info"
+        showIcon
+        style={{ marginBottom: 16 }}
+        message="匯率資料尚未就緒,外幣帳戶未顯示 TWD 換算"
+        data-testid="rates-banner-empty"
+      />
+    )
+  }
+  if (level === 'warn') {
+    return (
+      <Alert
+        type="warning"
+        showIcon
+        style={{ marginBottom: 16 }}
+        message={`匯率資料已過期 ${days} 天,換算金額僅供參考`}
+        data-testid="rates-banner-warn"
+      />
+    )
+  }
+  return (
+    <Alert
+      type="error"
+      showIcon
+      style={{ marginBottom: 16 }}
+      message={`匯率資料已過期 ${days} 天,請聯絡管理員`}
+      data-testid="rates-banner-error"
+    />
+  )
+}
+
 export function AccountsPage() {
   const qc = useQueryClient()
   const [open, setOpen] = useState(false)
   const [editing, setEditing] = useState<Account | null>(null)
   const [form] = Form.useForm<AccountInput>()
 
-  const { data: accounts = [], isLoading } = useQuery({
+  const { data, isLoading } = useQuery({
     queryKey: ['accounts'],
     queryFn: listAccounts,
   })
+  const accounts = data?.accounts ?? []
+  const totalBalanceInTwd = data?.totalBalanceInTwd ?? null
+  const ratesFetchedAt = data?.ratesFetchedAt ?? null
+  const ratesStaleDays = data?.ratesStaleDays ?? null
+  const hasForeignAccounts = accounts.some((a) => a.currency !== 'TWD')
+  const notCountedCount = accounts.filter(
+    (a) => a.currency !== 'TWD' && a.balanceInTwd == null,
+  ).length
 
   const createMutation = useMutation({
     mutationFn: createAccount,
@@ -129,7 +180,25 @@ export function AccountsPage() {
       dataIndex: 'currentBalance',
       key: 'currentBalance',
       align: 'right',
-      render: (v: number) => v.toLocaleString(undefined, { minimumFractionDigits: 2 }),
+      render: (v: number) =>
+        v.toLocaleString(undefined, { minimumFractionDigits: 2 }),
+    },
+    {
+      title: 'TWD 換算',
+      key: 'balanceInTwd',
+      align: 'right',
+      render: (_, record) =>
+        record.currency === 'TWD' ? (
+          <Text type="secondary">—</Text>
+        ) : record.balanceInTwd == null ? (
+          <Text type="secondary" data-testid={`no-rate-${record.id}`}>
+            無匯率
+          </Text>
+        ) : (
+          <span data-testid={`twd-${record.id}`}>
+            {formatBalanceInTwd(record.balanceInTwd)}
+          </span>
+        ),
     },
     {
       title: '操作',
@@ -162,7 +231,9 @@ export function AccountsPage() {
 
   return (
     <Card>
-      <Space style={{ width: '100%', justifyContent: 'space-between', marginBottom: 16 }}>
+      <Space
+        style={{ width: '100%', justifyContent: 'space-between', marginBottom: 16 }}
+      >
         <Title level={3} style={{ margin: 0 }}>
           帳戶
         </Title>
@@ -170,6 +241,37 @@ export function AccountsPage() {
           新增帳戶
         </Button>
       </Space>
+
+      <Card size="small" style={{ marginBottom: 16 }} data-testid="totals-card">
+        <Space size="large" wrap>
+          <Statistic
+            title="總資產(TWD 換算)"
+            value={formatTotalTwd(totalBalanceInTwd)}
+            valueStyle={{ fontSize: 24 }}
+          />
+          <Statistic
+            title="匯率抓取時間"
+            value={
+              ratesFetchedAt
+                ? new Date(ratesFetchedAt).toLocaleString('zh-TW', {
+                    dateStyle: 'medium',
+                    timeStyle: 'short',
+                  })
+                : '—'
+            }
+            valueStyle={{ fontSize: 14 }}
+          />
+        </Space>
+        {notCountedCount > 0 && (
+          <div style={{ marginTop: 8 }}>
+            <Text type="secondary" data-testid="not-counted">
+              ({notCountedCount} 個帳戶未計入)
+            </Text>
+          </div>
+        )}
+      </Card>
+
+      {!isLoading && hasForeignAccounts && <StaleBanner days={ratesStaleDays} />}
 
       <Table
         rowKey="id"

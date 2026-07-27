@@ -9,27 +9,25 @@ import jakarta.validation.constraints.Size;
 
 import java.math.BigDecimal;
 import java.time.OffsetDateTime;
+import java.util.List;
 
 public final class AccountDtos {
 
-    private AccountDtos() {
-    }
+    private AccountDtos() {}
 
     public record CreateAccountRequest(
             @NotBlank @Size(max = 100) String name,
             @NotNull AccountType type,
             @NotBlank @Pattern(regexp = "[A-Z]{3}") String currency,
             BigDecimal initialBalance
-    ) {
-    }
+    ) {}
 
     public record UpdateAccountRequest(
             @NotBlank @Size(max = 100) String name,
             @NotNull AccountType type,
             @NotBlank @Pattern(regexp = "[A-Z]{3}") String currency,
             BigDecimal currentBalance
-    ) {
-    }
+    ) {}
 
     public record AccountResponse(
             Long id,
@@ -37,12 +35,26 @@ public final class AccountDtos {
             AccountType type,
             String currency,
             BigDecimal currentBalance,
+            BigDecimal balanceInTwd,
             OffsetDateTime createdAt,
             OffsetDateTime updatedAt
     ) {
-        public static AccountResponse from(Account a) {
+        public static AccountResponse from(Account a, BigDecimal balanceInTwd) {
             return new AccountResponse(a.getId(), a.getName(), a.getType(), a.getCurrency(),
-                    a.getCurrentBalance(), a.getCreatedAt(), a.getUpdatedAt());
+                    a.getCurrentBalance(), balanceInTwd, a.getCreatedAt(), a.getUpdatedAt());
+        }
+        public static AccountResponse fromSingle(Account a) {
+            // For single-account endpoints (get/create/update): balanceInTwd always null
+            return new AccountResponse(a.getId(), a.getName(), a.getType(), a.getCurrency(),
+                    a.getCurrentBalance(), null, a.getCreatedAt(), a.getUpdatedAt());
         }
     }
+
+    public record AccountsListResponse(
+            String homeCurrency,
+            BigDecimal totalBalanceInTwd,
+            OffsetDateTime ratesFetchedAt,
+            Long ratesStaleDays,
+            List<AccountResponse> accounts
+    ) {}
 }

@@ -22,6 +22,7 @@ export interface Account {
   type: AccountType
   currency: string
   currentBalance: number
+  balanceInTwd: number | null
   createdAt: string
   updatedAt: string
 }
@@ -31,4 +32,12 @@ export interface AccountInput {
   type: AccountType
   currency: string
   currentBalance: number
+}
+
+export interface AccountsResponse {
+  homeCurrency: 'TWD'
+  totalBalanceInTwd: number | null
+  ratesFetchedAt: string | null
+  ratesStaleDays: number | null
+  accounts: Account[]
 }

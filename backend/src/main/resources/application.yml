@@ -56,6 +56,11 @@ financehub:
     expiry-cron: "0 0 * * * *"
     ocr: anthropic
     max-files-per-job: 5
+  exchange-rate:
+    source: ${EXCHANGE_RATE_SOURCE:cbc}
+    cbc-url: ${EXCHANGE_RATE_CBC_URL:https://rate.bot.com.tw/xrt/flcsv/0/day}
+    refresh-cron: "0 10 9 * * *"
+    scheduler-enabled: true
 
 logging:
   level:

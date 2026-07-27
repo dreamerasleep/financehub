@@ -67,7 +67,8 @@ class AccountCrudIT {
         mockMvc.perform(get("/api/v1/accounts")
                         .header("Authorization", bearer))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].id").value(accountId));
+                .andExpect(jsonPath("$.homeCurrency").value("TWD"))
+                .andExpect(jsonPath("$.accounts[0].id").value(accountId));
 
         mockMvc.perform(put("/api/v1/accounts/" + accountId)
                         .header("Authorization", bearer)
