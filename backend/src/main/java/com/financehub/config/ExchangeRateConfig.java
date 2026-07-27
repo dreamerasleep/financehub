@@ -17,7 +17,6 @@ import java.time.Clock;
 public class ExchangeRateConfig {
 
     @Bean
-    @Profile("test")
     @ConditionalOnProperty(name = "financehub.exchange-rate.source", havingValue = "fake")
     public ExchangeRateClient fakeExchangeRateClient() {
         return new FakeExchangeRateClient();

@@ -34,6 +34,7 @@ public final class CbcCsvParser {
             }
             Map<String, BigDecimal> out = new HashMap<>();
             for (CSVRecord row : parser) {
+                if (row.size() == 0) continue;
                 String currencyCell = row.get(0);
                 String iso = extractIsoCode(currencyCell);
                 if (iso == null || !SupportedCurrencies.ALL.contains(iso)) continue;

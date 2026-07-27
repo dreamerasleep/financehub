@@ -96,6 +96,7 @@ export function AccountsPage() {
   const totalBalanceInTwd = data?.totalBalanceInTwd ?? null
   const ratesFetchedAt = data?.ratesFetchedAt ?? null
   const ratesStaleDays = data?.ratesStaleDays ?? null
+  const hasForeignAccounts = accounts.some((a) => a.currency !== 'TWD')
   const notCountedCount = accounts.filter(
     (a) => a.currency !== 'TWD' && a.balanceInTwd == null,
   ).length
@@ -270,7 +271,7 @@ export function AccountsPage() {
         )}
       </Card>
 
-      <StaleBanner days={ratesStaleDays} />
+      {!isLoading && hasForeignAccounts && <StaleBanner days={ratesStaleDays} />}
 
       <Table
         rowKey="id"

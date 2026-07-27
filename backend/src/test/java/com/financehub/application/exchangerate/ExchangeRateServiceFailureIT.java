@@ -69,7 +69,7 @@ class ExchangeRateServiceFailureIT {
 
         when(client.fetchLatest()).thenReturn(Map.of("USD", new BigDecimal("99.0")));
         doThrow(new RuntimeException("simulated DB failure"))
-                .when(repoSpy).upsertAll(any(), any(), anyString());
+                .when(repoSpy).upsertOne(anyString(), any(), any(), anyString());
 
         assertThatCode(() -> service.refreshOnce()).doesNotThrowAnyException();
 

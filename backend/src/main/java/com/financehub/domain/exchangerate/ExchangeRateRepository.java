@@ -8,16 +8,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.OffsetDateTime;
-import java.util.Map;
 
 public interface ExchangeRateRepository extends JpaRepository<ExchangeRate, String> {
-
-    @Transactional
-    default void upsertAll(Map<String, BigDecimal> rates, OffsetDateTime fetchedAt, String source) {
-        for (var e : rates.entrySet()) {
-            upsertOne(e.getKey(), e.getValue(), fetchedAt, source);
-        }
-    }
 
     @Transactional
     @Modifying
