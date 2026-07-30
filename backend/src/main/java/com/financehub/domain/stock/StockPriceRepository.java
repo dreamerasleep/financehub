@@ -8,7 +8,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.OffsetDateTime;
-import java.util.List;
 
 public interface StockPriceRepository extends JpaRepository<StockPrice, String> {
 
@@ -26,4 +25,7 @@ public interface StockPriceRepository extends JpaRepository<StockPrice, String> 
                    @Param("priceUsd") BigDecimal priceUsd,
                    @Param("fetchedAt") OffsetDateTime fetchedAt,
                    @Param("source") String source);
+
+    @Query("SELECT s.symbol FROM StockPrice s")
+    java.util.List<String> findAllSymbols();
 }
