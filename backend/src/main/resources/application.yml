@@ -61,6 +61,13 @@ financehub:
     cbc-url: ${EXCHANGE_RATE_CBC_URL:https://rate.bot.com.tw/xrt/flcsv/0/day}
     refresh-cron: "0 10 9 * * *"
     scheduler-enabled: true
+  stock-price:
+    source: ${STOCK_PRICE_SOURCE:alphavantage}
+    av-url: ${ALPHA_VANTAGE_URL:https://www.alphavantage.co}
+    av-api-key: ${ALPHA_VANTAGE_API_KEY:demo}
+    request-delay-ms: ${STOCK_PRICE_DELAY_MS:13000}
+    refresh-cron: "0 15 9 * * *"
+    scheduler-enabled: true
 
 logging:
   level:

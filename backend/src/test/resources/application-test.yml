@@ -15,3 +15,6 @@ financehub:
   exchange-rate:
     source: fake
     scheduler-enabled: false
+  stock-price:
+    source: fake
+    scheduler-enabled: false
