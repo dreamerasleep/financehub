@@ -138,4 +138,29 @@ class HoldingCrudIT {
                 .andExpect(jsonPath("$.priceUsd").value(415.30))
                 .andExpect(jsonPath("$.valueUsd").value(2076.50));
     }
+
+    @Test
+    void invalid_request_is_rejected() throws Exception {
+        String token = registerAndGetToken("invalid-holding+" + System.nanoTime() + "@example.com");
+        String bearer = "Bearer " + token;
+        Long accountId = createAccount(bearer);
+
+        // POST with lowercase symbol — violates @Pattern constraint
+        mockMvc.perform(post("/api/v1/accounts/{id}/holdings", accountId)
+                        .header("Authorization", bearer)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"symbol": "aapl", "quantity": 10}
+                                """))
+                .andExpect(status().isBadRequest());
+
+        // POST with negative quantity — violates @Positive constraint
+        mockMvc.perform(post("/api/v1/accounts/{id}/holdings", accountId)
+                        .header("Authorization", bearer)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"symbol": "AAPL", "quantity": -1}
+                                """))
+                .andExpect(status().isBadRequest());
+    }
 }
