@@ -36,17 +36,17 @@ public final class AccountDtos {
             String currency,
             BigDecimal currentBalance,
             BigDecimal balanceInTwd,
+            BigDecimal holdingValueInTwd,
             OffsetDateTime createdAt,
             OffsetDateTime updatedAt
     ) {
-        public static AccountResponse from(Account a, BigDecimal balanceInTwd) {
+        public static AccountResponse from(Account a, BigDecimal balanceInTwd, BigDecimal holdingValueInTwd) {
             return new AccountResponse(a.getId(), a.getName(), a.getType(), a.getCurrency(),
-                    a.getCurrentBalance(), balanceInTwd, a.getCreatedAt(), a.getUpdatedAt());
+                    a.getCurrentBalance(), balanceInTwd, holdingValueInTwd, a.getCreatedAt(), a.getUpdatedAt());
         }
         public static AccountResponse fromSingle(Account a) {
-            // For single-account endpoints (get/create/update): balanceInTwd always null
             return new AccountResponse(a.getId(), a.getName(), a.getType(), a.getCurrency(),
-                    a.getCurrentBalance(), null, a.getCreatedAt(), a.getUpdatedAt());
+                    a.getCurrentBalance(), null, null, a.getCreatedAt(), a.getUpdatedAt());
         }
     }
 

@@ -19,6 +19,7 @@ import java.time.OffsetDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.Map;
 
+import static org.hamcrest.Matchers.closeTo;
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.nullValue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
@@ -35,9 +36,11 @@ class AccountsSummaryIT {
     @Autowired private ObjectMapper objectMapper;
     @Autowired private ExchangeRateRepository rateRepo;
     @Autowired private ExchangeRateService rateService;
+    @Autowired private com.financehub.domain.stock.HoldingRepository holdingRepo;
+    @Autowired private com.financehub.domain.stock.StockPriceRepository priceRepo;
 
     @BeforeEach
-    void resetRates() { rateRepo.deleteAll(); }
+    void resetRates() { rateRepo.deleteAll(); priceRepo.deleteAll(); holdingRepo.deleteAll(); }
 
     private String registerAndGetToken() throws Exception {
         String email = "summary+" + System.nanoTime() + "@example.com";
@@ -197,5 +200,47 @@ class AccountsSummaryIT {
                 .andExpect(jsonPath("$.accounts.length()").value(1))
                 .andExpect(jsonPath("$.accounts[0].currency").value("TWD"))
                 .andExpect(jsonPath("$.totalBalanceInTwd").value(5000.00));
+    }
+
+    @Test
+    void investment_account_includes_holding_value_in_twd() throws Exception {
+        String bearer = "Bearer " + registerAndGetToken();
+        String resp = mockMvc.perform(post("/api/v1/accounts")
+                        .header("Authorization", bearer)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "name", "Stocks", "type", "INVESTMENT", "currency", "USD"))))
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
+        Long accountId = objectMapper.readTree(resp).get("id").asLong();
+
+        rateRepo.upsertOne("USD", new BigDecimal("30.50"),
+                java.time.OffsetDateTime.now().minus(1, java.time.temporal.ChronoUnit.HOURS), "CBC");
+        priceRepo.upsertOne("AAPL", new BigDecimal("189.50"), java.time.OffsetDateTime.now(), "FAKE");
+        holdingRepo.save(new com.financehub.domain.stock.Holding(accountId, "AAPL", new BigDecimal("10")));
+
+        // 10 × 189.50 × 30.50 = 57,797.50
+        mockMvc.perform(get("/api/v1/accounts").header("Authorization", bearer))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.accounts[0].holdingValueInTwd").value(closeTo(new BigDecimal("57797.50"), new BigDecimal("0.01"))));
+    }
+
+    @Test
+    void investment_account_holding_value_null_when_no_stock_price() throws Exception {
+        String bearer = "Bearer " + registerAndGetToken();
+        String resp = mockMvc.perform(post("/api/v1/accounts")
+                        .header("Authorization", bearer)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "name", "Stocks", "type", "INVESTMENT", "currency", "USD"))))
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
+        Long accountId = objectMapper.readTree(resp).get("id").asLong();
+
+        holdingRepo.save(new com.financehub.domain.stock.Holding(accountId, "UNKNOWN", new BigDecimal("5")));
+
+        mockMvc.perform(get("/api/v1/accounts").header("Authorization", bearer))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.accounts[0].holdingValueInTwd").value(nullValue()));
     }
 }
