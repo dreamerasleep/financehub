@@ -3,6 +3,9 @@ package com.financehub.api.account;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.financehub.application.exchangerate.ExchangeRateService;
 import com.financehub.domain.exchangerate.ExchangeRateRepository;
+import com.financehub.domain.stock.Holding;
+import com.financehub.domain.stock.HoldingRepository;
+import com.financehub.domain.stock.StockPriceRepository;
 import com.financehub.support.PostgresTestcontainer;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -36,8 +39,8 @@ class AccountsSummaryIT {
     @Autowired private ObjectMapper objectMapper;
     @Autowired private ExchangeRateRepository rateRepo;
     @Autowired private ExchangeRateService rateService;
-    @Autowired private com.financehub.domain.stock.HoldingRepository holdingRepo;
-    @Autowired private com.financehub.domain.stock.StockPriceRepository priceRepo;
+    @Autowired private HoldingRepository holdingRepo;
+    @Autowired private StockPriceRepository priceRepo;
 
     @BeforeEach
     void resetRates() { rateRepo.deleteAll(); priceRepo.deleteAll(); holdingRepo.deleteAll(); }
@@ -217,7 +220,7 @@ class AccountsSummaryIT {
         rateRepo.upsertOne("USD", new BigDecimal("30.50"),
                 java.time.OffsetDateTime.now().minus(1, java.time.temporal.ChronoUnit.HOURS), "CBC");
         priceRepo.upsertOne("AAPL", new BigDecimal("189.50"), java.time.OffsetDateTime.now(), "FAKE");
-        holdingRepo.save(new com.financehub.domain.stock.Holding(accountId, "AAPL", new BigDecimal("10")));
+        holdingRepo.save(new Holding(accountId, "AAPL", new BigDecimal("10")));
 
         // 10 × 189.50 × 30.50 = 57,797.50
         mockMvc.perform(get("/api/v1/accounts").header("Authorization", bearer))
@@ -237,7 +240,10 @@ class AccountsSummaryIT {
                 .andReturn().getResponse().getContentAsString();
         Long accountId = objectMapper.readTree(resp).get("id").asLong();
 
-        holdingRepo.save(new com.financehub.domain.stock.Holding(accountId, "UNKNOWN", new BigDecimal("5")));
+        rateRepo.upsertOne("USD", new BigDecimal("30.50"),
+                java.time.OffsetDateTime.now().minus(1, java.time.temporal.ChronoUnit.HOURS), "CBC");
+        holdingRepo.save(new Holding(accountId, "UNKNOWN", new BigDecimal("5")));
+        // no priceRepo entry for UNKNOWN — anyValued stays false → null
 
         mockMvc.perform(get("/api/v1/accounts").header("Authorization", bearer))
                 .andExpect(status().isOk())

@@ -232,7 +232,10 @@ function HoldingsTable({ accountId }: { accountId: number }) {
               { pattern: /^[A-Z0-9.]{1,16}$/, message: '須為大寫英數，最多 16 字' },
             ]}
           >
-            <Input placeholder="例：AAPL" style={{ textTransform: 'uppercase' }} />
+            <Input
+              placeholder="例：AAPL"
+              onChange={(e) => holdingForm.setFieldValue('symbol', e.target.value.toUpperCase())}
+            />
           </Form.Item>
           <Form.Item
             name="quantity"
