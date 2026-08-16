@@ -52,4 +52,7 @@ public class AlphaVantageStockPriceClient implements StockPriceClient {
             throw new StockPriceFetchException("Unparseable price '" + priceStr + "' for " + symbol, e);
         }
     }
+
+    @Override
+    public String sourceName() { return "AV"; }
 }

@@ -20,4 +20,7 @@ public class FakeStockPriceClient implements StockPriceClient {
         if (price == null) throw new StockPriceFetchException("Unknown fake symbol: " + symbol);
         return price;
     }
+
+    @Override
+    public String sourceName() { return "FAKE"; }
 }

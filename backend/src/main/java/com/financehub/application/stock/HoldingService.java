@@ -1,10 +1,10 @@
 package com.financehub.application.stock;
 
+import com.financehub.domain.account.Account;
 import com.financehub.domain.account.AccountRepository;
+import com.financehub.domain.account.AccountType;
 import com.financehub.domain.stock.Holding;
 import com.financehub.domain.stock.HoldingRepository;
-import com.financehub.domain.stock.StockPrice;
-import com.financehub.domain.stock.StockPriceRepository;
 import jakarta.persistence.EntityNotFoundException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -12,20 +12,19 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
-import java.util.stream.Collectors;
 
 @Service
 public class HoldingService {
 
     private final HoldingRepository holdingRepo;
-    private final StockPriceRepository priceRepo;
+    private final StockPriceService stockPriceService;
     private final AccountRepository accountRepo;
 
     public HoldingService(HoldingRepository holdingRepo,
-                          StockPriceRepository priceRepo,
+                          StockPriceService stockPriceService,
                           AccountRepository accountRepo) {
         this.holdingRepo = holdingRepo;
-        this.priceRepo = priceRepo;
+        this.stockPriceService = stockPriceService;
         this.accountRepo = accountRepo;
     }
 
@@ -37,7 +36,10 @@ public class HoldingService {
 
     @Transactional
     public Holding create(Long userId, Long accountId, String symbol, BigDecimal quantity) {
-        verifyOwnership(userId, accountId);
+        Account account = verifyOwnership(userId, accountId);
+        if (account.getType() != AccountType.INVESTMENT) {
+            throw new IllegalArgumentException("Holdings can only be added to INVESTMENT accounts");
+        }
         return holdingRepo.save(new Holding(accountId, symbol, quantity));
     }
 
@@ -61,12 +63,11 @@ public class HoldingService {
 
     @Transactional(readOnly = true)
     public Map<String, BigDecimal> priceSnapshot() {
-        return priceRepo.findAll().stream()
-                .collect(Collectors.toMap(StockPrice::getSymbol, StockPrice::getPriceUsd));
+        return stockPriceService.snapshot();
     }
 
-    private void verifyOwnership(Long userId, Long accountId) {
-        accountRepo.findByIdAndUserId(accountId, userId)
+    private Account verifyOwnership(Long userId, Long accountId) {
+        return accountRepo.findByIdAndUserId(accountId, userId)
                 .orElseThrow(() -> new EntityNotFoundException("Account not found"));
     }
 }

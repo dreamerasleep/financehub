@@ -47,7 +47,7 @@ public class StockPriceService {
             return;
         }
         OffsetDateTime now = OffsetDateTime.now(clock);
-        String source = client instanceof FakeStockPriceClient ? "FAKE" : "AV";
+        String source = client.sourceName();
         for (String symbol : symbols) {
             BigDecimal price;
             try {

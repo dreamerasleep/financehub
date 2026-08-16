@@ -26,6 +26,4 @@ public interface StockPriceRepository extends JpaRepository<StockPrice, String> 
                    @Param("fetchedAt") OffsetDateTime fetchedAt,
                    @Param("source") String source);
 
-    @Query("SELECT s.symbol FROM StockPrice s")
-    java.util.List<String> findAllSymbols();
 }

@@ -101,7 +101,10 @@ function HoldingsTable({ accountId }: { accountId: number }) {
     queryFn: () => listHoldings(accountId),
   })
 
-  const invalidate = () => qc.invalidateQueries({ queryKey: ['holdings', accountId] })
+  const invalidate = () => {
+    qc.invalidateQueries({ queryKey: ['holdings', accountId] })
+    qc.invalidateQueries({ queryKey: ['accounts'] })
+  }
 
   const addMutation = useMutation({
     mutationFn: (body: HoldingInput) => createHolding(accountId, body),
