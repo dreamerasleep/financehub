@@ -23,6 +23,7 @@ export interface Account {
   currency: string
   currentBalance: number
   balanceInTwd: number | null
+  holdingValueInTwd: number | null
   createdAt: string
   updatedAt: string
 }

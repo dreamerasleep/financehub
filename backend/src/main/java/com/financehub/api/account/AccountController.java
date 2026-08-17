@@ -26,7 +26,10 @@ public class AccountController {
     public AccountDtos.AccountsListResponse list(@AuthenticationPrincipal AuthenticatedUser user) {
         AccountsSummaryView view = accountService.listWithSummary(user.id());
         List<AccountDtos.AccountResponse> items = view.accounts().stream()
-                .map(a -> AccountDtos.AccountResponse.from(a, view.balanceInTwdByAccountId().get(a.getId())))
+                .map(a -> AccountDtos.AccountResponse.from(
+                        a,
+                        view.balanceInTwdByAccountId().get(a.getId()),
+                        view.holdingValueInTwdByAccountId().get(a.getId())))
                 .toList();
         return new AccountDtos.AccountsListResponse(
                 SupportedCurrencies.HOME,

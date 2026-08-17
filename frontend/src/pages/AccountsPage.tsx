@@ -26,15 +26,23 @@ import {
   updateAccount,
 } from '@/api/accounts'
 import {
+  createHolding,
+  deleteHolding,
+  listHoldings,
+  updateHolding,
+} from '@/api/holdings'
+import {
   ACCOUNT_TYPES,
   ACCOUNT_TYPE_LABEL,
 } from '@/types/account'
 import type { Account, AccountInput, AccountType } from '@/types/account'
+import type { Holding, HoldingInput } from '@/types/holding'
 import {
   formatBalanceInTwd,
   formatTotalTwd,
   computeStaleLevel,
 } from '@/lib/exchangeRate'
+import { formatHoldingValue } from '@/lib/holdings'
 
 const { Title, Text } = Typography
 
@@ -79,6 +87,172 @@ function StaleBanner({ days }: { days: number | null }) {
       message={`匯率資料已過期 ${days} 天,請聯絡管理員`}
       data-testid="rates-banner-error"
     />
+  )
+}
+
+function HoldingsTable({ accountId }: { accountId: number }) {
+  const qc = useQueryClient()
+  const [holdingModal, setHoldingModal] = useState(false)
+  const [editingHolding, setEditingHolding] = useState<Holding | null>(null)
+  const [holdingForm] = Form.useForm<HoldingInput>()
+
+  const { data: holdings = [], isLoading } = useQuery({
+    queryKey: ['holdings', accountId],
+    queryFn: () => listHoldings(accountId),
+  })
+
+  const invalidate = () => {
+    qc.invalidateQueries({ queryKey: ['holdings', accountId] })
+    qc.invalidateQueries({ queryKey: ['accounts'] })
+  }
+
+  const addMutation = useMutation({
+    mutationFn: (body: HoldingInput) => createHolding(accountId, body),
+    onSuccess: () => {
+      message.success('持倉已新增')
+      invalidate()
+      setHoldingModal(false)
+    },
+    onError: () => message.error('新增失敗'),
+  })
+
+  const updateMutation = useMutation({
+    mutationFn: (vars: { id: number; body: HoldingInput }) =>
+      updateHolding(accountId, vars.id, vars.body),
+    onSuccess: () => {
+      message.success('持倉已更新')
+      invalidate()
+      setHoldingModal(false)
+    },
+    onError: () => message.error('更新失敗'),
+  })
+
+  const deleteMutation = useMutation({
+    mutationFn: (id: number) => deleteHolding(accountId, id),
+    onSuccess: () => {
+      message.success('持倉已刪除')
+      invalidate()
+    },
+    onError: () => message.error('刪除失敗'),
+  })
+
+  const openAdd = () => {
+    setEditingHolding(null)
+    holdingForm.resetFields()
+    setHoldingModal(true)
+  }
+
+  const openEdit = (h: Holding) => {
+    setEditingHolding(h)
+    holdingForm.setFieldsValue({ symbol: h.symbol, quantity: h.quantity })
+    setHoldingModal(true)
+  }
+
+  const closeHoldingModal = () => {
+    setHoldingModal(false)
+    setEditingHolding(null)
+    holdingForm.resetFields()
+  }
+
+  const onHoldingSubmit = async () => {
+    const values = await holdingForm.validateFields()
+    if (editingHolding) {
+      updateMutation.mutate({ id: editingHolding.id, body: values })
+    } else {
+      addMutation.mutate(values)
+    }
+  }
+
+  const holdingColumns: ColumnsType<Holding> = [
+    { title: '代號', dataIndex: 'symbol', key: 'symbol', width: 90 },
+    { title: '數量', dataIndex: 'quantity', key: 'quantity', align: 'right' },
+    {
+      title: 'USD 單價',
+      key: 'priceUsd',
+      align: 'right',
+      render: (_, h) => (h.priceUsd != null ? `$${h.priceUsd.toFixed(2)}` : '—'),
+    },
+    {
+      title: 'TWD 市值',
+      key: 'valueTwd',
+      align: 'right',
+      render: (_, h) => formatHoldingValue(h.valueTwd),
+    },
+    {
+      title: '操作',
+      key: 'actions',
+      width: 120,
+      render: (_, h) => (
+        <Space>
+          <Button type="link" icon={<EditOutlined />} onClick={() => openEdit(h)}>
+            編輯
+          </Button>
+          <Popconfirm
+            title="確定刪除？"
+            okText="刪除"
+            cancelText="取消"
+            okButtonProps={{ danger: true }}
+            onConfirm={() => deleteMutation.mutate(h.id)}
+          >
+            <Button type="link" danger icon={<DeleteOutlined />}>
+              刪除
+            </Button>
+          </Popconfirm>
+        </Space>
+      ),
+    },
+  ]
+
+  return (
+    <>
+      <Button size="small" type="primary" onClick={openAdd} style={{ marginBottom: 8 }}>
+        新增持倉
+      </Button>
+      <Table<Holding>
+        rowKey="id"
+        size="small"
+        columns={holdingColumns}
+        dataSource={holdings}
+        loading={isLoading}
+        pagination={false}
+      />
+      <Modal
+        title={editingHolding ? '編輯持倉' : '新增持倉'}
+        open={holdingModal}
+        onCancel={closeHoldingModal}
+        onOk={onHoldingSubmit}
+        confirmLoading={addMutation.isPending || updateMutation.isPending}
+        okText="儲存"
+        cancelText="取消"
+        destroyOnHidden
+      >
+        <Form<HoldingInput> form={holdingForm} layout="vertical">
+          <Form.Item
+            name="symbol"
+            label="股票代號"
+            rules={[
+              { required: true, message: '請輸入代號' },
+              { pattern: /^[A-Z0-9.]{1,16}$/, message: '須為大寫英數，最多 16 字' },
+            ]}
+          >
+            <Input
+              placeholder="例：AAPL"
+              onChange={(e) => holdingForm.setFieldValue('symbol', e.target.value.toUpperCase())}
+            />
+          </Form.Item>
+          <Form.Item
+            name="quantity"
+            label="數量"
+            rules={[
+              { required: true, message: '請輸入數量' },
+              { type: 'number', min: 0.00000001, message: '須大於 0' },
+            ]}
+          >
+            <InputNumber style={{ width: '100%' }} precision={8} />
+          </Form.Item>
+        </Form>
+      </Modal>
+    </>
   )
 }
 
@@ -164,6 +338,11 @@ export function AccountsPage() {
     }
   }
 
+  const expandable = {
+    rowExpandable: (record: Account) => record.type === 'INVESTMENT',
+    expandedRowRender: (record: Account) => <HoldingsTable accountId={record.id} />,
+  }
+
   const columns: ColumnsType<Account> = [
     { title: '名稱', dataIndex: 'name', key: 'name' },
     {
@@ -198,6 +377,15 @@ export function AccountsPage() {
           <span data-testid={`twd-${record.id}`}>
             {formatBalanceInTwd(record.balanceInTwd)}
           </span>
+        ),
+    },
+    {
+      title: 'TWD 持倉市值',
+      key: 'holdingValueInTwd',
+      align: 'right',
+      render: (_, record) =>
+        record.type !== 'INVESTMENT' ? null : (
+          <span>{formatHoldingValue(record.holdingValueInTwd)}</span>
         ),
     },
     {
@@ -279,6 +467,7 @@ export function AccountsPage() {
         dataSource={accounts}
         loading={isLoading}
         pagination={false}
+        expandable={expandable}
       />
 
       <Modal

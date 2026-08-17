@@ -12,5 +12,6 @@ public record AccountsSummaryView(
         OffsetDateTime ratesFetchedAt,
         Long ratesStaleDays,
         Map<Long, BigDecimal> balanceInTwdByAccountId,
+        Map<Long, BigDecimal> holdingValueInTwdByAccountId,
         List<Account> accounts
 ) {}
